@@ -50,7 +50,7 @@ User's rules for the image:
 
 # Layout
 
-- `buildroot/` git submodule: Buildroot 2026.08.2, unchanged. Our edits to
+- `buildroot/` git submodule: Buildroot 2026.11, unchanged. Our edits to
   it are in `patches/buildroot-wyse.patch`; `make` applies it before the
   build and takes it out after, so `buildroot/` shows no changes. To change
   Buildroot: `git -C buildroot apply ../patches/buildroot-wyse.patch`, edit,
@@ -163,8 +163,11 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
   messages in `/data/log/messages` (`update:`).
 - Each image has `/etc/wyse/version` (build time, git commit, `-dev`) and
   `/etc/wyse/host`.
-- `scripts/publish.sh` uploads each host's `rootfs.squashfs`, assigns it and
-  waits for success before the next host, so put the 3040 first. Images
+- `scripts/publish.sh` uploads each host's `rootfs.squashfs` and assigns
+  it. The first host is always the test device (wyse-3040, with a prod
+  build): it goes alone, and only after it reports success do the other
+  hosts all get theirs at the same time
+  (`scripts/publish.sh wyse-3040 fdstower holan`). Images
   hold the device's keys: each device gets only its own (its token).
 
 # Build
@@ -172,7 +175,8 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 - Fill in `config/` (`config/README`). The private SSH key is not in the
   repo: it is in the Mac's SSH agent, which VS Code forwards to the
   container; deploy and test use the agent (no `-i`).
-- `./build.sh [host name ...] [prod]` (no name: every device file),
+- `./build.sh [host name ...] [prod] [old]` (no name: every device file;
+  `old`: a prod build even when parts have newer releases),
   or `make MODEL=3040 DEVICE=config/devices/<name>`. Images go to
   `/home/vscode/wyse-build/images/<host name>/`. Each model has its own
   build folder: the Makefile adds `board/wyse/linux-<model>.fragment` to the
