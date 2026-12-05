@@ -2,11 +2,11 @@ name: Build raptor image
 
 # Builds raptor/Dockerfile and pushes ghcr.io/siammridha/raptor:<version>
 # (the version is RAPTOR_VERSION in the Dockerfile) and :latest. Runs when
-# the Dockerfile or this file changes on master, or by hand (Actions tab, Run
+# the Dockerfile or this file changes on main, or by hand (Actions tab, Run
 # workflow). Same steps as simple_rtc's docker-build.yml.
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - "raptor/Dockerfile"
       - ".github/workflows/raptor.yml"
