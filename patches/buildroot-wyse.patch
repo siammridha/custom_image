@@ -1,3 +1,15 @@
+diff --git a/package/Config.in b/package/Config.in
+index 49659b007e..b2652988e9 100644
+--- a/package/Config.in
++++ b/package/Config.in
+@@ -2572,7 +2572,6 @@ endif
+ 	source "package/net-tools/Config.in"
+ 	source "package/netatalk/Config.in"
+ 	source "package/netavark/Config.in"
+-	source "package/netbird/Config.in"
+ 	source "package/netcalc/Config.in"
+ 	source "package/netcat/Config.in"
+ 	source "package/netcat-openbsd/Config.in"
 diff --git a/package/fakeroot/fakeroot.mk b/package/fakeroot/fakeroot.mk
 index 12d7f1c4a1..0b23d67263 100644
 --- a/package/fakeroot/fakeroot.mk
@@ -78,75 +90,179 @@ index 7bdde1a8c1..561ef7c0b4 100644
  	GOROOT_FINAL=$(HOST_GO_ROOT) \
  	GOROOT="$(@D)" \
  	GOBIN="$(@D)/bin" \
-diff --git a/package/go/go.hash b/package/go/go.hash
-index 828f809395..7d4e6f04de 100644
---- a/package/go/go.hash
-+++ b/package/go/go.hash
-@@ -1,5 +1,5 @@
- # sha256 checksum from https://go.dev/dl/
--sha256  6e7749035cf360f06b2575d162ea79df9fda8ef671889e5c375f8e50777f26bb  go1.27.3.src.tar.gz
-+sha256  73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099  go1.27.4.src.tar.gz
- sha256  cfc243057c03dd131413b91269d16b5061f87f312059c1ed78681cbb95d6afbf  go1.27.3.linux-386.tar.gz
- sha256  65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40  go1.27.3.linux-amd64.tar.gz
- sha256  a06e99309dbcbdca1a8ccd2282c3ee146e55930886e26b4f1193269587165f49  go1.27.3.linux-arm64.tar.gz
-diff --git a/package/go/go.mk b/package/go/go.mk
-index 88b4163ce1..b7e61f9ebf 100644
---- a/package/go/go.mk
-+++ b/package/go/go.mk
-@@ -4,7 +4,7 @@
- #
- ################################################################################
- 
--GO_VERSION = 1.27.3
-+GO_VERSION = 1.27.4
- 
- HOST_GO_GOPATH = $(HOST_DIR)/share/go-path
- HOST_GO_HOST_CACHE = $(HOST_DIR)/share/host-go-cache
 diff --git a/package/linux-firmware/linux-firmware.hash b/package/linux-firmware/linux-firmware.hash
-index 103f4ecf7b..73633ae72a 100644
+index 52397aaf09..dec1697024 100644
 --- a/package/linux-firmware/linux-firmware.hash
 +++ b/package/linux-firmware/linux-firmware.hash
 @@ -1,5 +1,5 @@
  # From https://mirrors.edge.kernel.org/pub/linux/kernel/firmware/sha256sums.asc
--sha256  ac17c34fe73756926a961fbafadf8d8f07a3bd2dd2f4ea31a0fb5d50c714a49a  linux-firmware-20260810.tar.xz
+-sha256  a10d1ab5baf2c74ba92e8c7cf313e691696c26bddfa6df00db795e48d70cd4ca  linux-firmware-20261019.tar.xz
 +sha256  2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54  linux-firmware-20261124.tar.xz
  
  # Hash for license files
  sha256  8116433f4004fc0c24d72b3d9e497808b724aa0e5e1cd63fc1bf66b715b1e2e9  LICENSES/LICENCE.Abilis
 diff --git a/package/linux-firmware/linux-firmware.mk b/package/linux-firmware/linux-firmware.mk
-index 6025436c84..88c56b4820 100644
+index 86c6402cb1..25666cdcb8 100644
 --- a/package/linux-firmware/linux-firmware.mk
 +++ b/package/linux-firmware/linux-firmware.mk
 @@ -4,7 +4,7 @@
  #
  ################################################################################
  
--LINUX_FIRMWARE_VERSION = 20260810
+-LINUX_FIRMWARE_VERSION = 20261019
 +LINUX_FIRMWARE_VERSION = 20261124
  LINUX_FIRMWARE_SOURCE = linux-firmware-$(LINUX_FIRMWARE_VERSION).tar.xz
  LINUX_FIRMWARE_SITE = $(BR2_KERNEL_MIRROR)/linux/kernel/firmware
  LINUX_FIRMWARE_INSTALL_IMAGES = YES
+diff --git a/package/netbird/Config.in b/package/netbird/Config.in
+deleted file mode 100644
+index b2e1eb6fd5..0000000000
+--- a/package/netbird/Config.in
++++ /dev/null
+@@ -1,10 +0,0 @@
+-config BR2_PACKAGE_NETBIRD
+-	bool "netbird"
+-	depends on BR2_PACKAGE_HOST_GO_TARGET_ARCH_SUPPORTS
+-	select BR2_PACKAGE_HOST_GO
+-	help
+-	  Connect your devices into a secure WireGuard-based
+-	  overlay network with SSO, MFA and granular access
+-	  controls.
+-
+-	  https://github.com/netbirdio/netbird
+diff --git a/package/netbird/netbird-networkd.conf b/package/netbird/netbird-networkd.conf
+deleted file mode 100644
+index e6cb4edc94..0000000000
+--- a/package/netbird/netbird-networkd.conf
++++ /dev/null
+@@ -1,4 +0,0 @@
+-# Preserve routes and policy rules managed by NetBird.
+-[Network]
+-ManageForeignRoutes=no
+-ManageForeignRoutingPolicyRules=no
+diff --git a/package/netbird/netbird-tmpfiles.conf b/package/netbird/netbird-tmpfiles.conf
+deleted file mode 100644
+index c13afb0c9d..0000000000
+--- a/package/netbird/netbird-tmpfiles.conf
++++ /dev/null
+@@ -1 +0,0 @@
+-d /var/lib/netbird 0750 root root -
+diff --git a/package/netbird/netbird.hash b/package/netbird/netbird.hash
+deleted file mode 100644
+index c4ad00b989..0000000000
+--- a/package/netbird/netbird.hash
++++ /dev/null
+@@ -1,3 +0,0 @@
+-# Locally computed
+-sha256  114286d923290df13fbcec88b5f9b7762f5e573d268af80a6b221ec825e128bd  netbird-0.81.5-go2.tar.gz
+-sha256  8343fe949e32a30e2261c4f0967365271d08c4644e879dec5b998d1af666fdb3  LICENSE
+diff --git a/package/netbird/netbird.mk b/package/netbird/netbird.mk
+deleted file mode 100644
+index e0925ed11c..0000000000
+--- a/package/netbird/netbird.mk
++++ /dev/null
+@@ -1,58 +0,0 @@
+-################################################################################
+-#
+-# netbird
+-#
+-################################################################################
+-
+-NETBIRD_VERSION = 0.81.5
+-NETBIRD_SITE = $(call github,netbirdio,netbird,v$(NETBIRD_VERSION))
+-NETBIRD_LICENSE = BSD-3-Clause
+-NETBIRD_LICENSE_FILES = LICENSE
+-NETBIRD_BUILD_TARGETS = client
+-NETBIRD_BIN_NAME = netbird
+-NETBIRD_LDFLAGS = \
+-	-X github.com/netbirdio/netbird/version.version=$(NETBIRD_VERSION)
+-
+-define NETBIRD_INSTALL_INIT_SYSTEMD
+-	$(INSTALL) -D -m 0644 $(NETBIRD_PKGDIR)/netbird.service \
+-		$(TARGET_DIR)/usr/lib/systemd/system/netbird.service
+-	$(INSTALL) -D -m 0644 $(NETBIRD_PKGDIR)/netbird-tmpfiles.conf \
+-		$(TARGET_DIR)/usr/lib/tmpfiles.d/netbird.conf
+-	$(if $(BR2_PACKAGE_SYSTEMD_NETWORKD), \
+-		$(INSTALL) -D -m 0644 $(NETBIRD_PKGDIR)/netbird-networkd.conf \
+-			$(TARGET_DIR)/usr/lib/systemd/networkd.conf.d/99-netbird.conf)
+-endef
+-
+-define NETBIRD_LINUX_CONFIG_FIXUPS
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_INET)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_IPV6)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_IPV6_MULTIPLE_TABLES)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_IP_ADVANCED_ROUTER)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_IP_MULTIPLE_TABLES)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NET)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NETDEVICES)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NETFILTER)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NETFILTER_ADVANCED)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NET_CORE)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_COUNTER)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_CT)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_FIB_IPV4)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_FIB_IPV6)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_MASQ)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_NAT)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_CONNTRACK)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_CONNTRACK_EVENTS)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_CONNTRACK_MARK)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_CT_NETLINK)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_TABLES)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_TABLES_INET)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_PACKET)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_PROC_FS)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_PROC_SYSCTL)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_TTY)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_UNIX)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_UNIX98_PTYS)
+-	$(call KCONFIG_ENABLE_OPT,CONFIG_WIREGUARD)
+-endef
+-
+-$(eval $(golang-package))
+diff --git a/package/netbird/netbird.service b/package/netbird/netbird.service
+deleted file mode 100644
+index 4542e0210e..0000000000
+--- a/package/netbird/netbird.service
++++ /dev/null
+@@ -1,17 +0,0 @@
+-[Unit]
+-Description=NetBird mesh network client
+-ConditionFileIsExecutable=/usr/bin/netbird
+-After=network.target syslog.target
+-
+-[Service]
+-StartLimitInterval=5
+-StartLimitBurst=10
+-ExecStart=/usr/bin/netbird service run --log-file console
+-StandardOutput=journal
+-StandardError=journal
+-Restart=always
+-RestartSec=120
+-EnvironmentFile=-/etc/sysconfig/netbird
+-
+-[Install]
+-WantedBy=multi-user.target
 diff --git a/package/tailscale/tailscale.hash b/package/tailscale/tailscale.hash
-index e2d600f03e..e8bd7fdfc5 100644
+index c75034a872..d045111f8c 100644
 --- a/package/tailscale/tailscale.hash
 +++ b/package/tailscale/tailscale.hash
 @@ -1,3 +1,3 @@
 -# Locally computed
--sha256  4830cd822a838d5d44fd5eeebd07a2aacaf0255fb3fb7d3852d57659f54e51bc  tailscale-1.78.1-go2.tar.gz
--sha256  d1ee1c7947d4b2c1963ea214d5324f1d4c89f2f1d0f0224889b4dfb868dad725  LICENSE
+-sha256  6d57857ff91c06ab9b7af465e023c27e27a1caef55e731e7a9f79f144b4bd3cf  tailscale-1.104.2-go2.tar.gz
 +# Locally computed (go-vendored tarball)
-+sha256  78201376863bc0498dce908b8abefcba38520b697ca82d4968f9120c52517298  tailscale-1.104.7-go2.tar.gz
-+sha256  a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b  LICENSE
++sha256  69f4acebf00f904562d990caecd8f1c5d7909f248697d34ebd97b511861a4f95  tailscale-1.106.4-go2.tar.gz
+ sha256  a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b  LICENSE
 diff --git a/package/tailscale/tailscale.mk b/package/tailscale/tailscale.mk
-index 86039fd4b1..7befbd81d7 100644
+index b07b3f9631..388be7d73e 100644
 --- a/package/tailscale/tailscale.mk
 +++ b/package/tailscale/tailscale.mk
-@@ -4,13 +4,17 @@
+@@ -4,14 +4,18 @@
  #
  ################################################################################
  
--TAILSCALE_VERSION = 1.78.1
-+TAILSCALE_VERSION = 1.104.7
+-TAILSCALE_VERSION = 1.104.2
++TAILSCALE_VERSION = 1.106.4
  TAILSCALE_SITE = $(call github,tailscale,tailscale,v$(TAILSCALE_VERSION))
  TAILSCALE_LICENSE = BSD-3-Clause
  TAILSCALE_LICENSE_FILES = LICENSE
@@ -157,33 +273,34 @@ index 86039fd4b1..7befbd81d7 100644
 +# it when started as "tailscale" (cmd/tailscaled shouldRunCLI; the same as
 +# build_dist.sh --box).
 +TAILSCALE_BUILD_TARGETS = cmd/tailscaled
-+TAILSCALE_TAGS = ts_include_cli
+ TAILSCALE_TAGS = ts_omit_clientupdate ts_omit_iptables
++TAILSCALE_TAGS += ts_include_cli
  TAILSCALE_LDFLAGS = \
  	-X tailscale.com/version.longStamp=$(TAILSCALE_VERSION) \
  	-X tailscale.com/version.shortStamp=$(TAILSCALE_VERSION)
-@@ -24,12 +28,13 @@ endef
- 
- define TAILSCALE_INSTALL_SYMLINK
- 	ln -f -s ../bin/tailscaled $(TARGET_DIR)/usr/sbin/tailscaled
-+	ln -f -s tailscaled $(TARGET_DIR)/usr/bin/tailscale
- endef
+@@ -30,10 +34,15 @@ endef
  TAILSCALE_POST_INSTALL_TARGET_HOOKS += TAILSCALE_INSTALL_SYMLINK
+ endif
  
-+# Wyse: IPv4 only (no IPV6, NF_TABLES_INET, NF_TABLES_IPV6). tailscaled
-+# runs without IPv6 (util/linuxfw CheckIPv6).
++define TAILSCALE_INSTALL_CLI_LINK
++	ln -f -s tailscaled $(TARGET_DIR)/usr/bin/tailscale
++endef
++TAILSCALE_POST_INSTALL_TARGET_HOOKS += TAILSCALE_INSTALL_CLI_LINK
++
++# Wyse: IPv4 only (no IPV6, NF_TABLES_IPV6). tailscaled runs without IPv6
++# (util/linuxfw CheckIPv6).
  define TAILSCALE_LINUX_CONFIG_FIXUPS
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_INET)
 -	$(call KCONFIG_ENABLE_OPT,CONFIG_IPV6)
 -	$(call KCONFIG_ENABLE_OPT,CONFIG_IPV6_MULTIPLE_TABLES)
- 	$(call KCONFIG_ENABLE_OPT,CONFIG_NETFILTER)
- 	$(call KCONFIG_ENABLE_OPT,CONFIG_NETFILTER_NETLINK)
- 	$(call KCONFIG_ENABLE_OPT,CONFIG_NFT_CT)
-@@ -38,9 +43,7 @@ define TAILSCALE_LINUX_CONFIG_FIXUPS
- 	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_CONNTRACK)
- 	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_NAT)
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_IP_ADVANCED_ROUTER)
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_IP_MULTIPLE_TABLES)
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_NET)
+@@ -49,7 +58,6 @@ define TAILSCALE_LINUX_CONFIG_FIXUPS
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_CONNTRACK_MARK)
  	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_TABLES)
--	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_TABLES_INET)
  	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_TABLES_IPV4)
 -	$(call KCONFIG_ENABLE_OPT,CONFIG_NF_TABLES_IPV6)
- 	$(call KCONFIG_ENABLE_OPT,CONFIG_TUN)
- endef
- 
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_PACKET)
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_PROC_FS)
+ 	$(call KCONFIG_ENABLE_OPT,CONFIG_PROC_SYSCTL)

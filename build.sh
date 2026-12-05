@@ -8,6 +8,8 @@
 #                               build (extra BusyBox commands, root shell on
 #                               the monitor). Never put a development build
 #                               on a device at a site.
+#   ... old                     production build even when parts are old
+#                               (skips the stop on newer releases).
 #
 # Images go to /home/vscode/wyse-build/images/<host name>/. The full log of
 # the last build goes to build.log. The first build of a model takes about an
@@ -18,10 +20,12 @@ CFG=config
 . scripts/config.sh
 
 PROD=
+OLD_OK=
 FILES=
 for a in "$@"; do
 	case $a in
 		prod) PROD=1 ;;
+		old) OLD_OK=1 ;;
 		*) FILES="$FILES $(device_file "$a")" ;;
 	esac
 done
@@ -50,7 +54,7 @@ OLD=$(scripts/check-updates.sh 2>/dev/null | awk 'NF == 0 { exit } 1' |
 	grep -E 'UPDATE|can.t check' || true)
 if [ -n "$OLD" ]; then
 	echo "$OLD" >&2
-	if [ -n "$PROD" ]; then
+	if [ -n "$PROD" ] && [ -z "$OLD_OK" ]; then
 		echo "Production build stopped: the parts above are old (or couldn't be checked)." >&2
 		echo "Update with scripts/set-version.sh <part> <version>, test on the dev device, then build again." >&2
 		exit 1

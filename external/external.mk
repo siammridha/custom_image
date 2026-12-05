@@ -46,6 +46,7 @@ TAILSCALE_TAGS += \
 	ts_omit_dnsresolvecache \
 	ts_omit_doctor \
 	ts_omit_drive \
+	ts_omit_exitnodehealth \
 	ts_omit_favorites \
 	ts_omit_flashappliance \
 	ts_omit_gro \
