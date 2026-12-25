@@ -1,0 +1,9 @@
+# Orange Pi Zero 3 drivers in the image (besides the system's own,
+# IMAGE_MODULES in post-build.sh). wyse-init loads them at boot, in this
+# order. Kernel settings: linux.fragment and linux-opi-zero3.fragment.
+
+# Built-in Wi-Fi (external/package/uwe5622): its MAC address, the chip, the
+# network interface wlan0.
+sunxi_addr
+uwe5622_bsp_sdio
+sprdwl_ng

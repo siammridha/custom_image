@@ -11,8 +11,8 @@
 //! Everything in it runs as an app: in the apps cgroup (limited RAM), low
 //! priority, no real-time priority, and first to be killed when RAM runs out.
 //! Apps run as root but can't reach the main system's files (the VPN and SSH
-//! keys, the disk): see lock_down() and as_app().
-use crate::{apps, sys};
+//! keys, the disk): see lock_down() and as_app() in prio.rs.
+use crate::{apps, prio, sys};
 use std::fs;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
@@ -39,7 +39,7 @@ pub fn run() -> ! {
     }
     // Anything left from an earlier start (this process was restarted).
     kill_apps();
-    as_app();
+    prio::as_app();
     copy_net_files();
     // An empty /run: no OpenRC state left from an earlier start. /proc,
     // /sys, /dev and /tmp are the main system's (/etc/fstab).
@@ -80,7 +80,7 @@ pub fn stop() -> ! {
 /// `alpine [cmd ...]`: run a command (or a login shell) inside Alpine.
 pub fn enter(args: &[String]) -> ! {
     wait_running();
-    as_app();
+    prio::as_app();
     copy_net_files();
     let (prog, rest): (&str, &[String]) = match args.split_first() {
         Some((p, r)) => (p, r),
@@ -208,29 +208,6 @@ fn lock_down() -> Result<(), String> {
         sys::mount_fs("", &t, "", ro, "").map_err(|e| format!("read-only {t}: {e}"))?;
     }
     Ok(())
-}
-
-/// In the apps cgroup (limited RAM), low priority, first to be killed when
-/// RAM runs out. Children inherit all of it. The programs it starts lose
-/// these root powers (capabilities):
-///   SYS_NICE         real-time priority, raising their priority
-///   SYS_CHROOT       leaving the chroot (chroot into a subfolder, cd ..)
-///   SYS_PTRACE       /proc/<pid>/root, fd, mem of system processes
-///                    (e.g. /proc/1/root/etc/dropbear)
-///   SYS_ADMIN        mount (a disk, /proc/sys rw), leaving the apps cgroup
-///   MKNOD            making a new disk device file
-///   SYS_RAWIO        /dev/mem, /dev/port
-///   SYS_MODULE       loading kernel modules
-///   SYS_BOOT         kexec (starting another kernel), reboot
-///   DAC_READ_SEARCH  open_by_handle_at (opens files outside the chroot)
-fn as_app() {
-    const DROP: [u64; 9] = [23, 18, 19, 21, 27, 17, 16, 22, 2];
-    sys::put(&format!("{CG}/cgroup.procs"), &std::process::id().to_string());
-    sys::put("/proc/self/oom_score_adj", "500");
-    sys::nice(10);
-    for c in DROP {
-        sys::drop_cap(c);
-    }
 }
 
 /// Name servers and host names come from the main system.

@@ -65,7 +65,7 @@ fi
 KIND=development; [ -z "$PROD" ] || KIND=production
 start=$(date +%s)
 echo "$LIST" | while read -r MODEL H F; do
-	echo "Building $H (Wyse $MODEL, $KIND) from $F (log: build.log)..."
+	echo "Building $H ($MODEL, $KIND) from $F (log: build.log)..."
 	make MODEL=$MODEL DEVICE="$F" PROD=$PROD > build.log 2>&1 &
 	BUILD=$!
 	# Progress bar (scripts/build-progress.sh) once the config exists.

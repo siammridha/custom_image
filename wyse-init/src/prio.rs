@@ -3,7 +3,8 @@
 //! Two cgroups (made once at boot, before the services start):
 //!   vpn   NetBird, Tailscale, SSH, vpn-guard, the watchdog and ntpd
 //!         (service.rs puts each one in it)
-//!   apps  everything in the Alpine subsystem (alpine.rs)
+//!   apps  everything in the Alpine subsystem (alpine.rs); on the Orange Pi
+//!         the print server (service.rs)
 //!
 //!   CPU      vpn weight 10000, apps 1: when both want the CPU, vpn gets
 //!            about all of it. Apps can't use real-time priority (alpine.rs),
@@ -66,6 +67,29 @@ pub fn setup() {
 /// Put this process (and what it starts) in the vpn cgroup.
 pub fn join_vpn() {
     sys::put(&format!("{VPN}/cgroup.procs"), &std::process::id().to_string());
+}
+
+/// In the apps cgroup (limited RAM), low priority, first to be killed when
+/// RAM runs out. Children inherit all of it. The programs it starts lose
+/// these root powers (capabilities):
+///   SYS_NICE         real-time priority, raising their priority
+///   SYS_CHROOT       leaving the chroot (chroot into a subfolder, cd ..)
+///   SYS_PTRACE       /proc/<pid>/root, fd, mem of system processes
+///                    (e.g. /proc/1/root/etc/dropbear)
+///   SYS_ADMIN        mount (a disk, /proc/sys rw), leaving the apps cgroup
+///   MKNOD            making a new disk device file
+///   SYS_RAWIO        /dev/mem, /dev/port
+///   SYS_MODULE       loading kernel modules
+///   SYS_BOOT         kexec (starting another kernel), reboot
+///   DAC_READ_SEARCH  open_by_handle_at (opens files outside the chroot)
+pub fn as_app() {
+    const DROP: [u64; 9] = [23, 18, 19, 21, 27, 17, 16, 22, 2];
+    sys::put(&format!("{APPS}/cgroup.procs"), &std::process::id().to_string());
+    sys::put("/proc/self/oom_score_adj", "500");
+    sys::nice(10);
+    for c in DROP {
+        sys::drop_cap(c);
+    }
 }
 
 /// Normal programs (the VPNs, SSH) get at least 20 ms of every 100 ms on

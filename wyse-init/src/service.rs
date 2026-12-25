@@ -1,8 +1,12 @@
 //! `wyse-init run <service>`: runs one service in the foreground for init
 //! (respawn). When it exits, init starts it again.
-//!   - never killed when RAM runs out (oom_score_adj -1000), except apps
+//!   - never killed when RAM runs out (oom_score_adj -1000)
 //!   - in the vpn cgroup: top priority over the apps (prio.rs)
-use crate::{alpine, dhcp, guard, prio, sys, update};
+//! Not so for the apps, and the print server on the Orange Pi (cupsd,
+//! avahi): they are in the apps cgroup.
+#[cfg(target_arch = "x86_64")]
+use crate::alpine;
+use crate::{dhcp, guard, net, prio, sys, update};
 use std::fs;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -13,8 +17,8 @@ pub fn main(name: &str) {
 
     // Slow down restarts if a service keeps exiting at once.
     sys::sleep(2);
-    sys::put("/proc/self/oom_score_adj", "-1000");
-    if name != "apps" {
+    if !matches!(name, "apps" | "cupsd" | "avahi") {
+        sys::put("/proc/self/oom_score_adj", "-1000");
         prio::join_vpn();
     }
     let _ = sys::stdio_to("/dev/null");
@@ -22,14 +26,18 @@ pub fn main(name: &str) {
     match name {
         "watchdog" => {
             // Hardware watchdog: if this stops feeding it (system frozen),
-            // the hardware resets the device after 60 s.
+            // the hardware resets the device after 60 s (Orange Pi: 16 s).
             if !Path::new("/dev/watchdog").exists() {
                 sys::run("modprobe", &["softdog"]);
             }
             if !Path::new("/dev/watchdog").exists() {
                 sys::idle();
             }
+            // The Orange Pi's chip can wait at most 16 s (sunxi_wdt.c).
+            #[cfg(target_arch = "aarch64")]
+            start(-20, "watchdog", &["-F", "-T", "16", "-t", "5", "/dev/watchdog"]);
             // Reset after 60 s: the default of both watchdog -T and softdog.
+            #[cfg(not(target_arch = "aarch64"))]
             start(-20, "watchdog", &["-F", "-t", "10", "/dev/watchdog"]);
         }
         "netbird" => {
@@ -67,6 +75,36 @@ pub fn main(name: &str) {
             guard::main();
         }
         "update" => update::main(),
+        // The Orange Pi (inittab lines added by post-build.sh). wlan0 is there
+        // some seconds after its driver is loaded.
+        "wifi" => {
+            wait_for(WLAN);
+            // Name and password: config/network, written by post-build.sh.
+            start(-10, "wpa_supplicant", &["-D", "nl80211", "-i", WLAN, "-c", "/etc/wpa_supplicant.conf"]);
+        }
+        "dhcp" => {
+            wait_for(WLAN);
+            if let Err(e) = net::link_up(WLAN) {
+                sys::kmsg(&format!("wyse-init: {WLAN}: {e}"));
+            }
+            // As in boot.rs, but stays in the foreground. -A 5: until Wi-Fi is
+            // connected, try again every 5 s (default 20).
+            start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-i", WLAN]);
+        }
+        "cupsd" => {
+            // The jobs are on /data (cups-files.conf), not in RAM. cupsd does
+            // not start without its tmp folder.
+            let _ = fs::create_dir_all("/data/cups/tmp");
+            prio::as_app();
+            start(0, "cupsd", &["-f"]);
+        }
+        "avahi" => {
+            // Announces the printer (/etc/avahi/services). It changes to the
+            // user avahi by itself.
+            prio::as_app();
+            start(0, "avahi-daemon", &[]);
+        }
+        #[cfg(target_arch = "x86_64")]
         "apps" => {
             // The Alpine subsystem, which starts the apps (alpine.rs).
             // Started after the VPNs.
@@ -74,6 +112,16 @@ pub fn main(name: &str) {
             alpine::run();
         }
         _ => sys::idle(),
+    }
+}
+
+/// The Orange Pi's Wi-Fi interface.
+const WLAN: &str = "wlan0";
+
+/// Wait until a network interface exists.
+fn wait_for(iface: &str) {
+    while !Path::new(&format!("/sys/class/net/{iface}")).exists() {
+        sys::sleep(1);
     }
 }
 

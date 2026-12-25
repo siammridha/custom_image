@@ -17,8 +17,9 @@ RUN apk add --no-cache \
         argp-standalone musl-fts-dev musl-obstack-dev musl-libintl \
         qemu-system-x86_64 openssh-client
 
-# wyse-init (Rust) is built for the Wyse (x86_64 musl). chown: RUSTUP_HOME
+# wyse-init (Rust) is built for the Wyse (x86_64 musl) and the Orange Pi
+# (aarch64 musl). chown: RUSTUP_HOME
 # belongs to vscode, so `rustup update` still works inside the container.
-RUN rustup target add x86_64-unknown-linux-musl \
+RUN rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
     && chown -R vscode:vscode /usr/local/rustup
 USER vscode

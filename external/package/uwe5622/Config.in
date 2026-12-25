@@ -1,0 +1,9 @@
+config BR2_PACKAGE_UWE5622
+	bool "uwe5622"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Wi-Fi driver and firmware for the Unisoc UWE5622 chip (Orange
+	  Pi Zero 3), as kept working on new kernels by Armbian. Needs
+	  the kernel patch in patches-opi-zero3/linux.
+
+	  https://github.com/armbian/drivers

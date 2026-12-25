@@ -1,4 +1,4 @@
-//! wyse-init: one program for everything the Wyse does at boot, so no boot
+//! wyse-init: one program for everything the device does at boot, so no boot
 //! step is a shell script.
 //!
 //!   /sbin/preinit (link)            first program the kernel runs: disks,
@@ -13,7 +13,12 @@
 //!   wyse-init update-status         roots, versions, grubenv
 //!   alpine (link)                   run a command in the Alpine subsystem
 //!   udhcpc-event (link)             udhcpc's lease handler
+//! The Orange Pi (aarch64) has no Alpine subsystem: no alpine, no stop-apps.
+#![cfg_attr(target_arch = "aarch64", allow(dead_code))]
+
+#[cfg(target_arch = "x86_64")]
 mod alpine;
+#[cfg(target_arch = "x86_64")]
 mod apps;
 mod boot;
 mod config;
@@ -40,6 +45,7 @@ fn main() {
 
     match name.as_str() {
         "preinit" => preinit::main(),
+        #[cfg(target_arch = "x86_64")]
         "alpine" => alpine::enter(&args[1..]),
         "udhcpc-event" => exit(dhcp::main(args.get(1).map(String::as_str).unwrap_or(""))),
         _ => {}
@@ -49,6 +55,7 @@ fn main() {
     match arg(1) {
         "boot" => boot::main(),
         "run" => service::main(arg(2)),
+        #[cfg(target_arch = "x86_64")]
         "stop-apps" => alpine::stop(),
         "install-slot" => update::install_slot(&args[2..]),
         "update-status" => update::status(),

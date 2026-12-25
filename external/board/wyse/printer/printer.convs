@@ -1,0 +1,23 @@
+# The conversions this printer needs (from CUPS's mime.convs and
+# cups-filters' cupsfilters.convs and cupsfilters-poppler.convs). No
+# PostScript: that needs Ghostscript.
+application/octet-stream	application/vnd.cups-raw	0	-
+application/pdf			application/vnd.cups-pdf	66	pdftopdf
+application/vnd.cups-pdf	application/vnd.cups-raster	100	pdftoraster
+image/urf			application/pdf			0	rastertopdf
+image/pwg-raster		application/pdf			32	rastertopdf
+image/jpeg			application/vnd.cups-pdf	65	imagetopdf
+image/png			application/vnd.cups-pdf	65	imagetopdf
+image/gif			application/vnd.cups-pdf	65	imagetopdf
+image/x-bitmap			application/vnd.cups-pdf	65	imagetopdf
+image/x-portable-anymap		application/vnd.cups-pdf	65	imagetopdf
+image/x-portable-bitmap		application/vnd.cups-pdf	65	imagetopdf
+image/x-portable-graymap	application/vnd.cups-pdf	65	imagetopdf
+image/x-portable-pixmap		application/vnd.cups-pdf	65	imagetopdf
+text/plain			application/pdf			32	texttopdf
+text/html			text/plain			100	-
+text/css			text/plain			100	-
+application/x-cshell		text/plain			100	-
+application/x-csource		text/plain			100	-
+application/x-perl		text/plain			100	-
+application/x-shell		text/plain			100	-

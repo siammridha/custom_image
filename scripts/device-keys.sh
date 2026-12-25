@@ -2,7 +2,7 @@
 # A device's settings and keys: its own file in config/devices/ (any name),
 # "name = value" lines, # starts a comment line:
 #
-#   model     = 3040              3040 or 5020
+#   model     = 3040              3040, 5020 or opi-zero3
 #   host      = shop-01           host name
 #   address   = 192.168.80.13     IP for scripts/deploy.sh and test-device.sh
 #   ssh_key   = <64 hex>          SSH host key: ed25519 seed (dropbear and NetBird SSH)
@@ -51,7 +51,7 @@ SSH=$(get "$F" ssh_key); NB=$(get "$F" netbird)
 TSS=$(get "$F" tailscale_state)
 UT=$(get "$F" update_token)
 
-case $MODEL in 3040|5020) ;; *) die "model must be 3040 or 5020, not '$MODEL'" ;; esac
+case $MODEL in 3040|5020|opi-zero3) ;; *) die "model must be 3040, 5020 or opi-zero3, not '$MODEL'" ;; esac
 echo "$HOST" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$' ||
 	die "host: '$HOST' is not a valid host name (letters, digits and '-', max 63)"
 

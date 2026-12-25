@@ -1,9 +1,8 @@
-# Dell Wyse 3040 (Intel Atom x5-Z8350) + Dell Wyse 5020 (AMD GX-415GA).
-# Shared by both models. The Makefile adds the model's settings (kernel
-# fragments, /etc/issue, post-build model argument): build with
-# "make MODEL=3040" or "make MODEL=5020", or ./build.sh.
-BR2_x86_64=y
-BR2_x86_x86_64_v2=y
+# Buildroot settings shared by all models. The Makefile adds the CPU and board
+# settings (board/wyse/buildroot-x86.config for the Wyse 3040 and 5020,
+# buildroot-opi-zero3.config for the Orange Pi Zero 3), the kernel fragments,
+# /etc/issue and the post-build model argument: build with "make MODEL=3040"
+# (or 5020, opi-zero3), or ./build.sh.
 
 # Toolchain (built from source)
 BR2_TOOLCHAIN_BUILDROOT_MUSL=y
@@ -27,15 +26,8 @@ BR2_PACKAGE_BUSYBOX_CONFIG="$(BR2_EXTERNAL_WYSE_PATH)/board/wyse/busybox.config"
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="6.18.66"
-BR2_LINUX_KERNEL_USE_ARCH_DEFAULT_CONFIG=y
-BR2_LINUX_KERNEL_BZIMAGE=y
 BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
-
-# Driver firmware (Realtek network chips only)
-BR2_PACKAGE_LINUX_FIRMWARE=y
-BR2_PACKAGE_LINUX_FIRMWARE_RTL_8169=y
-BR2_PACKAGE_LINUX_FIRMWARE_RTL_815X=y
 
 # Go built from source
 BR2_PACKAGE_HOST_GO_SRC=y
@@ -60,13 +52,8 @@ BR2_TARGET_ROOTFS_SQUASHFS=y
 BR2_TARGET_ROOTFS_SQUASHFS4_NONE=y
 # BR2_TARGET_ROOTFS_TAR is not set
 
-# Boot loader: GRUB for both legacy BIOS and UEFI
+# Boot loader: GRUB (its CPU settings are in the per-CPU file)
 BR2_TARGET_GRUB2=y
-BR2_TARGET_GRUB2_I386_PC=y
-BR2_TARGET_GRUB2_X86_64_EFI=y
-BR2_TARGET_GRUB2_BOOT_PARTITION="hd0,gpt1"
-BR2_TARGET_GRUB2_BUILTIN_MODULES_PC="boot linux normal configfile biosdisk part_gpt fat echo test regexp probe loadenv squash4"
-BR2_TARGET_GRUB2_BUILTIN_MODULES_EFI="boot linux normal configfile part_gpt fat echo test regexp probe loadenv squash4 efi_gop"
 
 # Image tools
 BR2_PACKAGE_HOST_GENIMAGE=y

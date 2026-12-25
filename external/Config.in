@@ -1,1 +1,3 @@
 source "$BR2_EXTERNAL_WYSE_PATH/package/netbird/Config.in"
+source "$BR2_EXTERNAL_WYSE_PATH/package/uwe5622/Config.in"
+source "$BR2_EXTERNAL_WYSE_PATH/package/gutenprint-l130/Config.in"

@@ -1,0 +1,7 @@
+# Orange Pi Zero 3: the only files kept in /lib/firmware.
+
+# Built-in Wi-Fi (external/package/uwe5622).
+uwe5622/wcnmodem.bin
+wifi_2355b001_1ant.ini
+# Which Wi-Fi channels each country allows.
+regulatory.db

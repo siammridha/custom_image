@@ -1,4 +1,5 @@
 #!/bin/sh
+# $1 = images folder, $2 = model (from the Makefile)
 set -e
 B=$(dirname "$0")
 I=$BINARIES_DIR
@@ -14,6 +15,11 @@ slot=a
 '
 { printf '%s' "$H"; head -c $((1024 - ${#H})) /dev/zero | tr '\0' '#'; } > "$I/efi-part/grubenv"
 [ "$(wc -c < "$I/efi-part/grubenv")" = 1024 ] || { echo "grubenv is not 1024 bytes"; exit 1; }
+
+# The Orange Pi has no BIOS: U-Boot starts GRUB (genimage-opi-zero3.cfg).
+if [ "$2" = opi-zero3 ]; then
+	exec support/scripts/genimage.sh -c "$B/genimage-$2.cfg"
+fi
 
 # BIOS boot: MBR boot code loads the core image from LBA 34 (17K),
 # the core image loads the rest of itself from LBA 35 on.

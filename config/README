@@ -17,7 +17,7 @@ images private too.
 
 A device file: "name = value" lines, # starts a comment line.
 
-  model     = 3040            3040 or 5020
+  model     = 3040            3040, 5020 or opi-zero3 (Orange Pi Zero 3)
   host      = shop-01         host name
   address   = 192.168.80.13   IP for scripts/deploy.sh and test-device.sh
   tailscale_state =           empty for a new device: it boots logged out.
@@ -39,3 +39,18 @@ Your private SSH key stays out of this folder. Keep it on your computer
 and load it into the SSH agent on the Mac:
   ssh-add --apple-use-keychain ~/.ssh/wyse_ed25519
 VS Code passes the agent to the container; deploy and test use it.
+
+Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
+
+  1. Fill in wifi_name, wifi_password and wifi_country in network. It uses
+     Wi-Fi only.
+  2. Build it: ./build.sh <host>
+  3. Copy the image to a folder the Mac sees (backups/ is git-ignored):
+       cp /home/vscode/wyse-build/images/<host>/disk.img.gz backups/
+  4. On the Mac, write it to the SD card with balenaEtcher, or find the card
+     with "diskutil list" and run (N = the card's number; this erases it):
+       diskutil unmountDisk /dev/diskN
+       gunzip -c backups/disk.img.gz | sudo dd of=/dev/rdiskN bs=4m
+  5. Put the card in the Pi, connect the printer by USB, turn both on.
+  6. Write the Pi's IP in its device file (address). Later versions go on
+     with scripts/deploy.sh <host>.

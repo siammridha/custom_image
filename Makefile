@@ -1,11 +1,11 @@
 # Build one device's image:  make MODEL=3040 DEVICE=config/devices/shop-01
-#   (MODEL 3040 or 5020; DEVICE is the device's file, see config/README)
+#   (MODEL 3040, 5020 or opi-zero3; DEVICE is the device's file, see config/README)
 # Development build by default (extra BusyBox commands, busybox-dev.fragment,
 # root shell on the monitor). Production build:  ... PROD=1
 # Or run ./build.sh, which builds every device file.
 # Other Buildroot goals:  make MODEL=3040 menuconfig / linux-menuconfig / ...
 # Output image:           $(OUT)/images/disk.img (kept off the virtiofs workspace)
-MODELS := 3040 5020
+MODELS := 3040 5020 opi-zero3
 ifeq ($(filter $(MODELS),$(MODEL)),)
 $(error Set MODEL to one of: $(MODELS)  (e.g. make MODEL=3040))
 endif
@@ -28,9 +28,11 @@ BRMAKE = env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS BR2_DL_DIR=$(DL) XZ_DEFAULTS=-T
 	make -j$(JOBS) -l$(shell nproc) -C $(BR) BR2_EXTERNAL=$(EXT) O=$(OUT)
 GOALS := $(or $(MAKECMDGOALS),all)
 PATCH := $(CURDIR)/patches/buildroot-wyse.patch
-# The model's config: wyse_defconfig plus the model's kernel fragment, the
+# The model's config: wyse_defconfig plus the CPU and board settings
+# (buildroot-<model>.config, else buildroot-x86.config), the kernel fragment, the
 # model name passed to post-build.sh, and BusyBox's development fragment.
 DEFCONFIG := $(OUT)/wyse-$(MODEL)_defconfig
+BOARDCONF := $(or $(wildcard $(EXT)/board/wyse/buildroot-$(MODEL).config),$(EXT)/board/wyse/buildroot-x86.config)
 # Development builds copy busybox-dev.fragment here; production builds (PROD=1) leave
 # it empty. Written only when it changes: a newer file makes
 # Buildroot rebuild BusyBox.
@@ -40,7 +42,7 @@ bb_fragment = mkdir -p $(OUT) && \
 		> $(BBFRAG).new && \
 	{ cmp -s $(BBFRAG).new $(BBFRAG) && rm $(BBFRAG).new || mv $(BBFRAG).new $(BBFRAG); }
 model_defconfig = mkdir -p $(OUT) && \
-	{ cat $(EXT)/configs/wyse_defconfig; \
+	{ cat $(EXT)/configs/wyse_defconfig $(BOARDCONF); \
 	  echo 'BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$$(BR2_EXTERNAL_WYSE_PATH)/board/wyse/linux.fragment $$(BR2_EXTERNAL_WYSE_PATH)/board/wyse/linux-$(MODEL).fragment"'; \
 	  echo 'BR2_ROOTFS_POST_SCRIPT_ARGS="$(MODEL)"'; \
 	  echo 'BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BBFRAG)"'; \
@@ -59,7 +61,7 @@ $(firstword $(GOALS)):
 	@trap 'git -C $(BR) apply --reverse $(PATCH)' EXIT; \
 	$(bb_fragment) && \
 	$(if $(filter defconfig,$(GOALS)),$(model_defconfig), \
-	{ [ $(OUT)/.config -nt $(EXT)/configs/wyse_defconfig ] || { $(model_defconfig); }; } && \
+	{ [ $(OUT)/.config -nt $(EXT)/configs/wyse_defconfig -a $(OUT)/.config -nt $(BOARDCONF) ] || { $(model_defconfig); }; } && \
 	$(BRMAKE) $(filter-out all,$(GOALS)))
 
 $(wordlist 2,99,$(GOALS)):

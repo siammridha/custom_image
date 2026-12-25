@@ -29,11 +29,14 @@ SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel
 V=$(cat "$I/version")
 
 # The device's model name from the BIOS (DMI), for example "Wyse 3040 Thin
-# Client".
-NAME=$($SSH -n root@"$IP" 'cat /sys/class/dmi/id/product_name')
+# Client". The Orange Pi has no BIOS: the name comes from its device tree,
+# "OrangePi Zero3".
+NAME=$($SSH -n root@"$IP" 'cat /sys/class/dmi/id/product_name 2>/dev/null || cat /proc/device-tree/model' | tr -d '\0')
+WANT=$MODEL
+[ "$MODEL" != opi-zero3 ] || WANT="OrangePi Zero3"
 case "$NAME" in
-	*"$MODEL"*) ;;
-	*) echo "$IP is a \"$NAME\", not a Wyse $MODEL. Not installing." >&2; exit 1 ;;
+	*"$WANT"*) ;;
+	*) echo "$IP is a \"$NAME\", not a $WANT. Not installing." >&2; exit 1 ;;
 esac
 
 SIZE=$(wc -c < "$I/rootfs.squashfs" | tr -d ' ')

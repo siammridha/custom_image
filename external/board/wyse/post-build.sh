@@ -1,9 +1,13 @@
 #!/bin/sh
-# $1 = target dir, $2 = model (3040 or 5020, from the Makefile)
+# $1 = target dir, $2 = model (3040, 5020 or opi-zero3, from the Makefile)
 set -e
 T=${1:?target dir missing}
-MODEL=${2:?model missing (build with: make MODEL=3040 or MODEL=5020)}
+MODEL=${2:?model missing (build with: make MODEL=3040, MODEL=5020 or MODEL=opi-zero3)}
 B=$(dirname "$0")
+# The Orange Pi is ARM, boots with U-Boot, and has no Alpine folder for apps:
+# it only prints (post-build-opi-zero3.sh).
+PI=; ARCH=x86_64
+[ "$MODEL" != opi-zero3 ] || { PI=1; ARCH=aarch64; }
 
 mkdir -p "$T/etc/wyse"
 # Old images had these files; their contents are now built into wyse-init
@@ -43,13 +47,14 @@ WI=$B/../../../wyse-init
 UPD_URL=$(get "$NET" update_url)
 WYSE_NB_MANAGEMENT_URL=$NB_URL WYSE_HOSTNAME=$H WYSE_MODULES=$MODS WYSE_UPDATE_URL=$UPD_URL \
 CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=$HOST_DIR/bin/x86_64-buildroot-linux-musl-gcc \
-	cargo build -q --release --target x86_64-unknown-linux-musl \
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$HOST_DIR/bin/aarch64-buildroot-linux-musl-gcc \
+	cargo build -q --release --target $ARCH-unknown-linux-musl \
 	--manifest-path "$WI/Cargo.toml" --target-dir "$BUILD_DIR/wyse-init"
-install -m 0755 "$BUILD_DIR/wyse-init/x86_64-unknown-linux-musl/release/wyse-init" "$T/sbin/wyse-init"
+install -m 0755 "$BUILD_DIR/wyse-init/$ARCH-unknown-linux-musl/release/wyse-init" "$T/sbin/wyse-init"
 ln -sf wyse-init "$T/sbin/preinit"
 mkdir -p "$T/usr/libexec/wyse"
 ln -sf /sbin/wyse-init "$T/usr/libexec/wyse/udhcpc-event"
-ln -sf /sbin/wyse-init "$T/usr/sbin/alpine"
+[ -n "$PI" ] || ln -sf /sbin/wyse-init "$T/usr/sbin/alpine"
 
 # Each root has its own kernel and command line, so one update changes both
 # (partition 1's grub.cfg boots /boot/grub.cfg of root a or b).
@@ -58,11 +63,19 @@ ln -sf /sbin/wyse-init "$T/usr/sbin/alpine"
 # GRUB reads only partition 1's.
 rm -rf "$T/boot/grub"
 mkdir -p "$T/boot"
-cp "$BINARIES_DIR/bzImage" "$T/boot/bzImage"
-if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
-	sed 's/ quiet//' "$B/root-grub.cfg" > "$T/boot/grub.cfg"
+RG=$B/root-grub.cfg
+if [ -n "$PI" ]; then
+	# Same file name as on the Wyse: the updater checks for it.
+	cp "$BINARIES_DIR/Image" "$T/boot/bzImage"
+	cp "$BINARIES_DIR/sun50i-h618-orangepi-zero3.dtb" "$T/boot/board.dtb"
+	RG=$B/root-grub-$MODEL.cfg
 else
-	cp "$B/root-grub.cfg" "$T/boot/grub.cfg"
+	cp "$BINARIES_DIR/bzImage" "$T/boot/bzImage"
+fi
+if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
+	sed 's/ quiet//' "$RG" > "$T/boot/grub.cfg"
+else
+	cp "$RG" "$T/boot/grub.cfg"
 fi
 # This image's version (build time, git commit; -dev: development build)
 # and host. The updater checks both before it boots a new image.
@@ -77,6 +90,7 @@ echo "version: $V"
 # missing, so apk works again after wyse-wipe-data, even offline.
 # Always the latest stable release: its name and checksum come from
 # Alpine's latest-releases.yaml. Offline, the newest cached copy is used.
+if [ -z "$PI" ]; then
 AU=https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64
 AD=${BR2_DL_DIR:-$BASE_DIR/../dl}/alpine
 mkdir -p "$AD"
@@ -102,6 +116,7 @@ else
 	echo "alpine-minirootfs: offline, using cached $AF"
 fi
 echo "alpine-minirootfs: $AF"
+fi
 # Made into the image's archive further down (alpine-root.sh), once the
 # private root CA is known.
 
@@ -125,6 +140,8 @@ D=$(c '0;' 242); K=$(c '0;' 246); N=$(c '1;' 252); S=$(c '1;' 120); P=$(c '1;' 1
 X=$(c '1;' 203); Y=$(c '1;' 221)
 L=" -------------------------------------------------------------------------------------------"
 DEV=; DEVB=
+MN="Wyse $MODEL"; SHELL_ON="the monitor"
+[ -z "$PI" ] || { MN="Orange Pi Zero 3"; SHELL_ON="the debug port"; }
 if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
 	DEV="  $X[ DEV ]$R"; DEVB="  ${X}development$R"
 fi
@@ -143,28 +160,33 @@ BRV=$(sed -n 's/^VERSION_ID=//p' "$T/etc/os-release")
 		"${b}[${f}| ${b}o ${g}'-------' ${b}o ${f}|${R}    ${g}|____/  \\___||_| |_| \\__||_|    \\__, |${V5}   \\_/    \\__,_| \\__,_||_| \\__|${R}" \
 		" ${f}'==============='${R}    ${g}                                |___/${R}"
 	echo "$D$L$R"
-	printf "  $K%-10s$N%-24s$K%-10s$N%s$R%s\n" Model "Wyse $MODEL" Built "$(date +%Y-%m-%d)" "$DEVB"
+	printf "  $K%-10s$N%-24s$K%-10s$N%s$R%s\n" Model "$MN" Built "$(date +%Y-%m-%d)" "$DEVB"
 	printf "  $K%-10s$N%-24s$K%-10s$N%s$R\n" Linux "$KV" Base "Buildroot $BRV"
 	echo "$D$L$R"
 	echo "  ${N}The system is read-only and starts fresh at every boot.$R"
 	echo "  ${N}Only the $P/data$N partition is mutable.$R"
 	echo
-	echo "  ${K}Software  ${S}alpine apk add <package>$R"
-	echo "  ${K}Apps      ${S}alpine rc-status$R"
+	if [ -n "$PI" ]; then
+		echo "  ${K}Printer   ${S}lpstat -t$R"
+	else
+		echo "  ${K}Software  ${S}alpine apk add <package>$R"
+		echo "  ${K}Apps      ${S}alpine rc-status$R"
+	fi
 	echo "$D$L$R"
 	if [ -n "$DEV" ]; then
 		echo "$X == WARNING: DEVELOPMENT BUILD =============================================================$R"
-		echo "  ${N}Has extra commands for testing, a root shell on the monitor and$R"
+		echo "  ${N}Has extra commands for testing, a root shell on $SHELL_ON and$R"
 		echo "  ${N}the test_lockup module. ${Y}Do not install it on a device at a site.$R"
 		echo "$D$L$R"
 	fi
 } > "$T/etc/motd"
 )
 
-# Development builds: a root shell on the monitor (tty1), no
-# password (root has none). The overlay copies inittab fresh each build.
+# Development builds: a root shell on the monitor (tty1; Orange Pi: the
+# debug port), no password (root has none). The overlay copies inittab fresh each build.
 if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
-	echo 'tty1::respawn:/bin/login -f root' >> "$T/etc/inittab"
+	TTY=tty1; [ -z "$PI" ] || TTY=ttyS0
+	echo "$TTY::respawn:/bin/login -f root" >> "$T/etc/inittab"
 fi
 
 # VPN and SSH keys: from the device file, baked into the image, so they
@@ -182,6 +204,7 @@ NB_URL=$NB_URL "$B/../../../scripts/device-keys.sh" "$DF" "$T"
 # loads the model's drivers at boot.
 IMAGE_MODULES="efivarfs nf_log_syslog softdog x86_pkg_temp_thermal
 	xt_LOG xt_MASQUERADE xt_addrtype xt_mark"
+[ -z "$PI" ] || IMAGE_MODULES="nf_log_syslog softdog"
 KREL=$(sed -n 's/^BR2_LINUX_KERNEL_VERSION="\(.*\)"$/\1/p' "$BR2_CONFIG")
 [ -d "$T/lib/modules/$KREL" ] || { echo "no modules for Linux $KREL" >&2; exit 1; }
 # Modules of an older kernel, left in the target after a version change.
@@ -222,6 +245,7 @@ FL=$B/firmware-$MODEL
 if [ -f "$FL" ]; then
 	F=$BUILD_DIR/wyse-firmware
 	rm -rf "$F" && mkdir -p "$F/keys" "$F/pkg"
+	if [ -z "$PI" ]; then
 	gunzip -c "$AD/$AF" | tar -xf - -C "$F/keys" ./etc/apk/keys
 	AV=$(echo "$AF" | sed 's/^alpine-minirootfs-\([0-9]*\.[0-9]*\).*/\1/')
 	P=$AD/firmware-v$AV
@@ -245,6 +269,7 @@ if [ -f "$FL" ]; then
 		mkdir -p "$T/lib/firmware/$(dirname "$f")"
 		cp "$F/pkg/lib/firmware/$f" "$T/lib/firmware/$f"
 	done
+	fi
 	PATS=$(awk '!/^#/ && NF { print $1 }' "$FL")
 	set -f   # the patterns are matched with case, not against files here
 	find "$T/lib/firmware" ! -type d | while read -r f; do
@@ -299,8 +324,9 @@ rm -rf "$T/linuxrc" "$T/opt" "$T/etc/issue" "$T/lib64" "$T/usr/lib64" \
 # Libraries no program loads (checked with readelf: NEEDED), the .so links
 # that are only for compiling (lib/libc.so is musl itself, so it stays),
 # and e2fsprogs' build scripts.
-rm -f "$T"/lib/libstdc++.so* "$T"/usr/lib/libstdc++.so* "$T"/lib/libgcc_s.so* \
-	"$T"/lib/libatomic.so* "$T"/lib/libmount.so* "$T"/usr/lib/libmount.so* \
+# The Orange Pi's PDF filters are C++ and load libstdc++ and libgcc_s.
+[ -n "$PI" ] || rm -f "$T"/lib/libstdc++.so* "$T"/usr/lib/libstdc++.so* "$T"/lib/libgcc_s.so*
+rm -f "$T"/lib/libatomic.so* "$T"/lib/libmount.so* "$T"/usr/lib/libmount.so* \
 	"$T"/usr/lib/libss.so*
 for f in "$T"/lib/*.so "$T"/usr/lib/*.so; do
 	[ -L "$f" ] && [ "${f##*/}" != libc.so ] && rm -f "$f"
@@ -331,7 +357,8 @@ sed -i -e 's|^tmpfs\t\t/tmp\t\ttmpfs\tmode=1777\t|tmpfs\t\t/tmp\t\ttmpfs\tmode=1
 # The skeleton's "/dev/root / ext2" line is wrong here (root is the overlay
 # set up by preinit) and nothing uses it.
 sed -i -e '\|^/dev/root\t|d' -e '\|^cgroup2\t|d' -e '\|/data/alpine/|d' "$T/etc/fstab"
-cat >> "$T/etc/fstab" <<'FSTAB'
+[ -z "$PI" ] || echo "cgroup2		/sys/fs/cgroup	cgroup2	nofail	0	0" >> "$T/etc/fstab"
+[ -n "$PI" ] || cat >> "$T/etc/fstab" <<'FSTAB'
 cgroup2		/sys/fs/cgroup	cgroup2	nofail	0	0
 /proc		/data/alpine/proc	none	bind,nofail	0	0
 /sys		/data/alpine/sys	none	bind,nofail	0	0
@@ -385,6 +412,12 @@ if [ -f "$CA" ]; then
 	{ echo "# begin private-ca-certificates.crt"; cat "$CA"; echo "# end private-ca-certificates.crt"; } >> "$BUNDLE"
 else
 	CA=
+fi
+
+# The Orange Pi: Wi-Fi, printing, and no Alpine.
+if [ -n "$PI" ]; then
+	. "$B/post-build-$MODEL.sh"
+	exit 0
 fi
 
 # The Alpine archive, with OpenRC, trimmed and with the private root CA

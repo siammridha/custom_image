@@ -1,0 +1,150 @@
+# Orange Pi Zero 3 (Allwinner H618). Added on top of linux.fragment by
+# "make MODEL=opi-zero3". This kernel starts from Linux's own defaults, not
+# from arm64's defconfig (which turns on the drivers of every arm64 board),
+# so what the board needs is all here or in linux.fragment.
+
+# The chip
+CONFIG_ARCH_SUNXI=y
+CONFIG_SMP=y
+CONFIG_NR_CPUS=4
+CONFIG_HZ_250=y
+CONFIG_PREEMPT_VOLUNTARY=y
+CONFIG_HIGH_RES_TIMERS=y
+CONFIG_NO_HZ_IDLE=y
+CONFIG_PINCTRL=y
+CONFIG_PINCTRL_SUN50I_H616=y
+CONFIG_PINCTRL_SUN50I_H616_R=y
+CONFIG_SUN50I_H616_CCU=y
+CONFIG_SUN50I_H6_R_CCU=y
+CONFIG_DMADEVICES=y
+CONFIG_DMA_SUN6I=y
+CONFIG_NVMEM_SUNXI_SID=y
+CONFIG_RTC_CLASS=y
+CONFIG_RTC_DRV_SUN6I=y
+CONFIG_COMPAT_32BIT_TIME=y
+
+# Serial console (the 3-pin header)
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+CONFIG_SERIAL_8250_DW=y
+CONFIG_SERIAL_OF_PLATFORM=y
+
+# Power chip (AXP313A) and its voltages
+CONFIG_I2C=y
+CONFIG_I2C_MV64XXX=y
+CONFIG_REGULATOR=y
+CONFIG_REGULATOR_FIXED_VOLTAGE=y
+CONFIG_REGULATOR_GPIO=y
+CONFIG_MFD_AXP20X_I2C=y
+CONFIG_REGULATOR_AXP20X=y
+
+# CPU speed and temperature
+CONFIG_CPU_FREQ=y
+CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y
+CONFIG_CPUFREQ_DT=y
+CONFIG_ARM_ALLWINNER_SUN50I_CPUFREQ_NVMEM=y
+CONFIG_THERMAL=y
+CONFIG_THERMAL_OF=y
+CONFIG_CPU_THERMAL=y
+CONFIG_SUN8I_THERMAL=y
+
+# SD card and the Wi-Fi chip (SDIO)
+CONFIG_MMC_SUNXI=y
+CONFIG_PWRSEQ_SIMPLE=y
+
+# USB (the printer; CUPS talks to it through libusb)
+CONFIG_USB_SUPPORT=y
+CONFIG_USB=y
+CONFIG_USB_EHCI_HCD_PLATFORM=y
+CONFIG_USB_OHCI_HCD_PLATFORM=y
+CONFIG_EXTCON=y
+CONFIG_POWER_SUPPLY=y
+CONFIG_GENERIC_PHY=y
+CONFIG_PHY_SUN4I_USB=y
+# CONFIG_USB_XHCI_HCD is not set
+# CONFIG_USB_STORAGE is not set
+# CONFIG_USB_UAS is not set
+
+# Watchdog (the chip's own; 16 seconds at most)
+CONFIG_SUNXI_WATCHDOG=y
+# CONFIG_I6300ESB_WDT is not set
+
+# Network: Wi-Fi only. The driver is external/package/uwe5622; it needs
+# SUNXI_ADDR_MGT (patches-opi-zero3) for its MAC address.
+CONFIG_NET=y
+CONFIG_INET=y
+CONFIG_UNIX=y
+CONFIG_PACKET=y
+CONFIG_NETDEVICES=y
+CONFIG_NETFILTER=y
+CONFIG_NF_CONNTRACK=y
+CONFIG_NET_SCHED=y
+CONFIG_WIRELESS=y
+# A module: it reads the Wi-Fi rules of each country (regulatory.db) from the
+# root, which is not there yet when a built-in driver starts.
+CONFIG_CFG80211=m
+CONFIG_CFG80211_CERTIFICATION_ONUS=y
+# CONFIG_CFG80211_REQUIRE_SIGNED_REGDB is not set
+CONFIG_WLAN=y
+CONFIG_RFKILL=y
+CONFIG_SUNXI_ADDR_MGT=m
+# Policy routing (VPNs), multicast (printer discovery), and matching packets
+# by cgroup (SOCK_CGROUP_DATA, turned on by CGROUP_NET_PRIO; wyse-init prio.rs)
+CONFIG_IP_MULTICAST=y
+CONFIG_IP_ADVANCED_ROUTER=y
+CONFIG_IP_MULTIPLE_TABLES=y
+CONFIG_NF_CT_NETLINK=y
+CONFIG_NF_LOG_IPV4=m
+CONFIG_SYN_COOKIES=y
+CONFIG_CGROUP_NET_PRIO=y
+# CONFIG_ETHERNET is not set
+# CONFIG_USB_NET_DRIVERS is not set
+
+# What the system, Go and the VPNs need
+CONFIG_SYSVIPC=y
+CONFIG_POSIX_MQUEUE=y
+CONFIG_CGROUPS=y
+CONFIG_CGROUP_SCHED=y
+CONFIG_FAIR_GROUP_SCHED=y
+CONFIG_BLK_CGROUP=y
+CONFIG_BLK_CGROUP_IOCOST=y
+CONFIG_CGROUP_PIDS=y
+CONFIG_INOTIFY_USER=y
+CONFIG_TMPFS=y
+CONFIG_TMPFS_XATTR=y
+CONFIG_BLK_DEV=y
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_MAGIC_SYSRQ=y
+CONFIG_PRINTK_TIME=y
+CONFIG_MODULE_UNLOAD=y
+# DEBUG_KERNEL: for SOFTLOCKUP_DETECTOR and TEST_LOCKUP
+CONFIG_DEBUG_KERNEL=y
+CONFIG_RUNTIME_TESTING_MENU=y
+CONFIG_PARTITION_ADVANCED=y
+
+# No monitor, no sound, no video. EXPERT: makes VT and INPUT
+# possible to turn off.
+CONFIG_EXPERT=y
+# CONFIG_DRM is not set
+# CONFIG_VT is not set
+# CONFIG_FRAMEBUFFER_CONSOLE is not set
+# CONFIG_MEDIA_SUPPORT is not set
+# CONFIG_SOUND is not set
+# CONFIG_USB_SERIAL is not set
+# CONFIG_INPUT is not set
+# CONFIG_HID_SUPPORT is not set
+
+# On by default, not used here: PC-style buses, virtual machines, 32-bit
+# programs, crash dumps, fixes for other makers' CPUs (all four are
+# Cortex-A53).
+# CONFIG_PCI is not set
+# CONFIG_ACPI is not set
+# CONFIG_VIRTUALIZATION is not set
+# CONFIG_COMPAT is not set
+# CONFIG_SUSPEND is not set
+# CONFIG_NUMA is not set
+# CONFIG_DEBUG_FS is not set
+# CONFIG_EFI_VARS_PSTORE is not set
+# CONFIG_PSTORE is not set
+# CONFIG_EFIVAR_FS is not set
+# CONFIG_HW_RANDOM is not set

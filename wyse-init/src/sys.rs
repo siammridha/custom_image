@@ -53,7 +53,7 @@ pub const SIGTERM: i32 = 15;
 pub const SIGUSR1: i32 = 10;
 const MNT_DETACH: c_int = 2;
 const SIG_IGN: usize = 1;
-const SYS_PIVOT_ROOT: c_long = 155; // x86_64
+const SYS_PIVOT_ROOT: c_long = if cfg!(target_arch = "x86_64") { 155 } else { 41 }; // aarch64: 41
 const RB_AUTOBOOT: c_int = 0x0123_4567;
 const LOG_USER: c_int = 8;
 const LOG_NOTICE: c_int = 5;

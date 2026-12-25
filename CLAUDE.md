@@ -24,7 +24,8 @@
 
 # What this is
 
-A small Linux image for Dell Wyse 3040 and 5020 thin clients, built with
+A small Linux image for Dell Wyse 3040 and 5020 thin clients, and for an
+Orange Pi Zero 3 print server (its own section below), built with
 Buildroot. The devices sit at remote sites, so the VPNs (NetBird first,
 Tailscale as backup) must always come back up.
 
@@ -169,6 +170,39 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
   hosts all get theirs at the same time
   (`scripts/publish.sh wyse-3040 fdstower holan`). Images
   hold the device's keys: each device gets only its own (its token).
+
+# Orange Pi Zero 3 (model `opi-zero3`)
+
+Print server for one Epson L130 on USB: CUPS, Avahi, NetBird, Tailscale, SSH,
+updates. Not yet tested on a real Pi (only in a VM and a chroot).
+- Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
+  apps), Wi-Fi only (`wifi_*` in `config/network`; WPA2). The LAN port has no
+  driver (`CONFIG_ETHERNET` is off).
+- Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`
+  (CUPS, Avahi and printer settings), `external/patches-opi-zero3/` (kernel),
+  `external/package/uwe5622` (Wi-Fi) and `gutenprint-l130` (only the L130's
+  files). `buildroot-x86.config` and `buildroot-opi-zero3.config` have each
+  board's own Buildroot settings.
+- `post-build-opi-zero3.sh` runs at the end of `post-build.sh`. It keeps only
+  the listed programs and data, and deletes libraries no program asks for. A
+  new program must be added to its list.
+- Boot: U-Boot (at 256K on the SD card, 768K at most;
+  `uboot-opi-zero3.fragment`) starts GRUB from p1. Roots, `grubenv` and
+  updates work as on the Wyse. Each root also has `/boot/board.dtb`. After
+  changing the U-Boot fragment: `make MODEL=opi-zero3 DEVICE=...
+  uboot-dirclean`.
+- wyse-init runs `wifi`, `dhcp`, `cupsd` and `avahi` as services; cupsd and
+  Avahi are in the cgroup `apps`. Print jobs are in `/data/cups`.
+- The printer is announced by a fixed file (`printer/printer.service`), not by
+  cupsd. When the formats or the PPD change, change it too.
+- Prints PDF, URF (iPhone), PWG (Android), PNG, JPEG and text; no
+  PostScript. No admin web page.
+- Install: write `disk.img.gz` to the SD card (`config/README`);
+  `scripts/install.sh` refuses this model. Later: `scripts/deploy.sh`.
+- The build host is arm64 too: the image's programs run in a `sudo chroot`
+  of the unpacked root. For a VM, use `qemu-system-aarch64 -M virt,acpi=off`
+  with a virtio test kernel, QEMU's own device tree as `board.dtb`, and
+  `restrict=on`.
 
 # Build
 
