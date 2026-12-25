@@ -14,6 +14,12 @@ pub const HOSTNAME: &str = match option_env!("WYSE_HOSTNAME") {
     _ => "localhost",
 };
 
+/// The host name as udhcpc's -x wants it (DHCP option 12): the router then
+/// lists the device by its name.
+pub fn dhcp_host() -> String {
+    format!("hostname:{HOSTNAME}")
+}
+
 /// The model's drivers (board/wyse/modules-<model>), from the build. Loaded
 /// at boot, also when the hardware is not plugged in yet.
 pub const MODULES: &str = match option_env!("WYSE_MODULES") {
@@ -34,6 +40,10 @@ pub const UPDATE_URL: &str = match option_env!("WYSE_UPDATE_URL") {
     Some(v) => v,
     None => "",
 };
+
+/// Development builds of the Orange Pi: what the services print goes to
+/// /data/log/boot (board/wyse/bootlog-opi-zero3), not to /dev/null.
+pub const BOOTLOG: bool = option_env!("WYSE_BOOTLOG").is_some();
 
 /// NetBird SSH on (root login). Exit node is set in the NetBird dashboard:
 /// Network Routes, 0.0.0.0/0, this peer as routing peer.

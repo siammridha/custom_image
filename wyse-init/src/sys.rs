@@ -4,7 +4,7 @@ use std::ffi::{CStr, CString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::raw::{c_char, c_int, c_long, c_uint, c_ulong, c_void};
-use std::os::unix::io::{FromRawFd, IntoRawFd};
+use std::os::unix::io::{AsRawFd, FromRawFd, IntoRawFd};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
@@ -163,6 +163,15 @@ pub fn stdio_to(path: &str) -> io::Result<()> {
     }
     if fd > 2 {
         drop(unsafe { File::from_raw_fd(fd) });
+    }
+    Ok(())
+}
+
+/// Standard output and errors to the end of a file (config::BOOTLOG).
+pub fn output_to(path: &str) -> io::Result<()> {
+    let f = OpenOptions::new().create(true).append(true).open(path)?;
+    for n in 1..3 {
+        unsafe { dup2(f.as_raw_fd(), n) };
     }
     Ok(())
 }

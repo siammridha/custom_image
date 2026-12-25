@@ -69,7 +69,7 @@ CONFIG_PHY_SUN4I_USB=y
 CONFIG_SUNXI_WATCHDOG=y
 # CONFIG_I6300ESB_WDT is not set
 
-# Network: Wi-Fi only. The driver is external/package/uwe5622; it needs
+# Network. The Wi-Fi driver is external/package/uwe5622; it needs
 # SUNXI_ADDR_MGT (patches-opi-zero3) for its MAC address.
 CONFIG_NET=y
 CONFIG_INET=y
@@ -97,7 +97,17 @@ CONFIG_NF_CT_NETLINK=y
 CONFIG_NF_LOG_IPV4=m
 CONFIG_SYN_COOKIES=y
 CONFIG_CGROUP_NET_PRIO=y
-# CONFIG_ETHERNET is not set
+# LAN port. Temporary, until the Pi is tested; to remove it, take out: these
+# lines (back to "# CONFIG_ETHERNET is not set"), 0003-orangepi-zero3-lan.patch,
+# its lines in modules-opi-zero3, eth0 in printer/avahi-daemon.conf and
+# sysctl... in root-grub-opi-zero3.cfg.
+CONFIG_ETHERNET=y
+CONFIG_STMMAC_ETH=m
+CONFIG_STMMAC_PLATFORM=m
+CONFIG_DWMAC_SUN8I=m
+CONFIG_MOTORCOMM_PHY=m
+# CONFIG_DWMAC_GENERIC is not set
+# CONFIG_DWMAC_SUN55I is not set
 # CONFIG_USB_NET_DRIVERS is not set
 
 # What the system, Go and the VPNs need

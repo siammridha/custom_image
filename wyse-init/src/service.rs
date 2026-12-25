@@ -6,7 +6,7 @@
 //! avahi): they are in the apps cgroup.
 #[cfg(target_arch = "x86_64")]
 use crate::alpine;
-use crate::{dhcp, guard, net, prio, sys, update};
+use crate::{config, dhcp, guard, net, prio, sys, update};
 use std::fs;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -22,6 +22,9 @@ pub fn main(name: &str) {
         prio::join_vpn();
     }
     let _ = sys::stdio_to("/dev/null");
+    if config::BOOTLOG {
+        let _ = sys::output_to(&format!("/data/log/boot/{name}.log"));
+    }
 
     match name {
         "watchdog" => {
@@ -89,7 +92,8 @@ pub fn main(name: &str) {
             }
             // As in boot.rs, but stays in the foreground. -A 5: until Wi-Fi is
             // connected, try again every 5 s (default 20).
-            start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-i", WLAN]);
+            let host = config::dhcp_host();
+            start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-x", &host, "-i", WLAN]);
         }
         "cupsd" => {
             // The jobs are on /data (cups-files.conf), not in RAM. cupsd does

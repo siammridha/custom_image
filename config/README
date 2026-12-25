@@ -42,8 +42,8 @@ VS Code passes the agent to the container; deploy and test use it.
 
 Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
 
-  1. Fill in wifi_name, wifi_password and wifi_country in network. It uses
-     Wi-Fi only.
+  1. Fill in wifi_name, wifi_password and wifi_country in network. For now
+     the LAN port works too (temporary, until the Pi is tested).
   2. Build it: ./build.sh <host>
   3. Copy the image to a folder the Mac sees (backups/ is git-ignored):
        cp /home/vscode/wyse-build/images/<host>/disk.img.gz backups/

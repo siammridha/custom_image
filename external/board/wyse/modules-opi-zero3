@@ -7,3 +7,8 @@
 sunxi_addr
 uwe5622_bsp_sdio
 sprdwl_ng
+
+# LAN port (temporary, see linux-opi-zero3.fragment): its chip, then the port
+# eth0.
+motorcomm
+dwmac_sun8i

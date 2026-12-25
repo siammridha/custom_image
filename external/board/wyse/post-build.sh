@@ -45,6 +45,9 @@ MODS=$( [ ! -f "$ML" ] || grep -v '^#' "$ML" | tr -s ' \t\n' '   ')
 # updates, wyse-init/src/update.rs).
 WI=$B/../../../wyse-init
 UPD_URL=$(get "$NET" update_url)
+# Development builds of the Orange Pi: services' output is logged (bootlog).
+unset WYSE_BOOTLOG
+[ -z "$PI" ] || [ ! -s "$BASE_DIR/busybox-build.fragment" ] || export WYSE_BOOTLOG=1
 WYSE_NB_MANAGEMENT_URL=$NB_URL WYSE_HOSTNAME=$H WYSE_MODULES=$MODS WYSE_UPDATE_URL=$UPD_URL \
 CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=$HOST_DIR/bin/x86_64-buildroot-linux-musl-gcc \
 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$HOST_DIR/bin/aarch64-buildroot-linux-musl-gcc \

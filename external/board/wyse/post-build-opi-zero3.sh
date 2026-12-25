@@ -13,6 +13,15 @@ cat >> "$T/etc/inittab" <<'INITTAB'
 ::respawn:/sbin/wyse-init run avahi
 INITTAB
 
+# Development builds: the whole boot is logged on the SD card. No reboot after
+# a driver crash (oops), so that it gets into the log.
+rm -f "$T/sbin/bootlog"
+if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
+	install -m 755 "$B/bootlog-opi-zero3" "$T/sbin/bootlog"
+	sed -i 's|^::sysinit:/sbin/wyse-init boot$|null::sysinit:/sbin/bootlog\n&|' "$T/etc/inittab"
+	sed -i 's/ oops=panic softlockup_panic=1//' "$T/boot/grub.cfg"
+fi
+
 # Wi-Fi: name, password and country from config/network, readable only by
 # root. The name is written in hex: it can have any character.
 SSID=$(get "$NET" wifi_name); PSK=$(get "$NET" wifi_password); CC=$(get "$NET" wifi_country)

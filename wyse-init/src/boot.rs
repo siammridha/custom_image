@@ -123,7 +123,13 @@ fn network() {
         // The lease handler (/usr/libexec/wyse/udhcpc-event) is udhcpc's
         // built-in default script (busybox.config), so no -s. -O ntpsrv
         // asks the router for its NTP servers.
-        sys::run("udhcpc", &["-b", "-S", "-O", "ntpsrv", "-i", i]);
+        let mut args = vec!["-b", "-S", "-O", "ntpsrv", "-i", i];
+        // The Orange Pi tells the router its name.
+        let host = config::dhcp_host();
+        if cfg!(target_arch = "aarch64") {
+            args.extend(["-x", &host]);
+        }
+        sys::run("udhcpc", &args);
     }
 }
 

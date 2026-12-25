@@ -1,0 +1,78 @@
+#!/bin/sh
+# Development builds of the Orange Pi only: writes everything about a boot to
+# the SD card, to find out why a Pi is not on the network. Started by inittab
+# before wyse-init boot (which loads the drivers); stops after an hour.
+# /data/log/boot-0 ... boot-9, one folder per boot; "boot" links to the last:
+#   kernel.log    all kernel messages, from the start
+#   status.log    drivers, network ports, addresses, routes, running programs
+#   vpn.log       netbird status, tailscale status
+#   <service>.log what the service prints (wyse-init/src/service.rs)
+#   netbird-client.log, messages-before (syslog up to this boot)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+L=/data/log
+
+if [ "$1" != run ]; then
+	mkdir -p $L
+	N=0
+	[ ! -s $L/boot-next ] || read -r N < $L/boot-next
+	D=$L/boot-$N
+	mkdir -p $D
+	for f in $D/*; do [ ! -f "$f" ] || : > "$f"; done
+	echo $(((N + 1) % 10)) > $L/boot-next
+	[ ! -f $L/messages ] || mv $L/messages $D/messages-before
+	ln -sfn boot-$N $L/boot
+	cat /etc/wyse/version /proc/cmdline > $D/version
+	sync
+	"$0" run $D < /dev/null > /dev/null 2>&1 &
+	exit 0
+fi
+
+D=$2
+up() { read -r U _ < /proc/uptime; U=${U%.*}; }
+
+status() {
+	echo "######## $U s after start"
+	for i in /sys/class/net/*; do
+		read -r A < $i/address; read -r O < $i/operstate; C=-
+		read -r C < $i/carrier
+		echo "${i##*/}: mac $A, state $O, carrier $C"
+	done
+	echo "-- addresses"; grep -B1 'host LOCAL' /proc/net/fib_trie | grep -F -- '|--'
+	for f in /proc/net/route /proc/net/arp /proc/net/dev /proc/net/wireless \
+		/etc/resolv.conf /proc/loadavg /proc/meminfo /proc/modules; do
+		echo "-- $f"; head -n 40 $f
+	done
+	echo "-- /data"; grep ' /data ' /proc/mounts
+	echo "-- mmc and usb"
+	for f in /sys/bus/sdio/devices/*/uevent /sys/bus/usb/devices/*/product; do
+		[ ! -f $f ] || { echo "$f"; cat $f; }
+	done
+	echo "-- programs"
+	for p in /proc/[0-9]*; do
+		read -r X < $p/comm || continue; S=$(grep '^State' $p/status)
+		echo "${p##*/} $X ${S#State:}"
+	done
+	echo
+}
+
+cat /dev/kmsg > $D/kernel.log &
+KMSG=$!
+
+# To the card at once: a crash or a power cut loses only the last moment.
+(while up; [ $U -lt 600 ]; do sync; sleep 0.2; done) &
+
+# On its own: these can wait a long time for an answer.
+(while up; [ $U -lt 3600 ]; do
+	echo "######## $U s after start"
+	echo "-- netbird"; netbird status -d
+	echo "-- tailscale"; tailscale status
+	if [ $U -lt 600 ]; then sleep 20; else sleep 300; fi
+done) >> $D/vpn.log 2>&1 &
+
+while up; [ $U -lt 3600 ]; do
+	status >> $D/status.log 2>&1
+	[ ! -f /var/log/netbird/client.log ] || cat /var/log/netbird/client.log > $D/netbird-client.log
+	if [ $U -lt 600 ]; then sleep 10; else sleep 300; fi
+done
+kill $KMSG
+sync

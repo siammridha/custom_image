@@ -1,0 +1,108 @@
+Orange Pi Zero 3: LAN port
+
+Temporary: goes away together with the LAN port (linux-opi-zero3.fragment).
+1. From Armbian (github.com/armbian/build, commit
+1f0b11116c21ec5781cfe271091fd189d3b869ba, patch/kernel/archive/sunxi-6.18/
+patches.armbian/drv-net-stmmac-dwmac-sun8i-reset-emac-on-open.patch): reset
+the LAN chip when the port is opened, not when the driver loads. After a
+restart its PHY can still be off, and then the driver did not load.
+2. A fixed MAC address (0001-orangepi-zero3-wifi.patch, sunxi-addr). GRUB
+does not pass on the one U-Boot makes, so it was random on every boot.
+
+--- a/drivers/net/ethernet/stmicro/stmmac/dwmac-sun8i.c
++++ b/drivers/net/ethernet/stmicro/stmmac/dwmac-sun8i.c
+@@ -20,6 +20,7 @@
+ #include <linux/pm_runtime.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/regmap.h>
++#include <linux/soc/sunxi/sunxi_addr.h>
+ #include <linux/stmmac.h>
+ 
+ #include "stmmac.h"
+@@ -272,8 +273,34 @@
+ /* sun8i_dwmac_dma_reset() - reset the EMAC
+  * Called from stmmac via stmmac_dma_ops->reset
+  */
++static int sun8i_dwmac_soft_reset(void __iomem *ioaddr)
++{
++	u32 v;
++
++	v = readl(ioaddr + EMAC_BASIC_CTL1);
++	writel(v | 0x01, ioaddr + EMAC_BASIC_CTL1);
++
++	/* The timeout was previoulsy set to 10ms, but some board (OrangePI0)
++	 * need more if no cable plugged. 100ms seems OK
++	 */
++	return readl_poll_timeout(ioaddr + EMAC_BASIC_CTL1, v,
++				  !(v & 0x01), 100, 100000);
++}
++
+ static int sun8i_dwmac_dma_reset(void __iomem *ioaddr)
+ {
++	int err;
++
++	/* The MAC soft reset only completes once the PHY is driving the RX
++	 * clock. Doing it here rather than at probe means phylib has already
++	 * attached and resumed the PHY, so the clock is running by
++	 * construction -- including after a warm reboot that left the PHY
++	 * powered down.
++	 */
++	err = sun8i_dwmac_soft_reset(ioaddr);
++	if (err)
++		return err;
++
+ 	writel(0, ioaddr + EMAC_RX_CTL1);
+ 	writel(0, ioaddr + EMAC_TX_CTL1);
+ 	writel(0, ioaddr + EMAC_RX_FRM_FLT);
+@@ -740,23 +767,12 @@
+ 
+ static int sun8i_dwmac_reset(struct stmmac_priv *priv)
+ {
+-	u32 v;
+-	int err;
++	int err = sun8i_dwmac_soft_reset(priv->ioaddr);
+ 
+-	v = readl(priv->ioaddr + EMAC_BASIC_CTL1);
+-	writel(v | 0x01, priv->ioaddr + EMAC_BASIC_CTL1);
+-
+-	/* The timeout was previoulsy set to 10ms, but some board (OrangePI0)
+-	 * need more if no cable plugged. 100ms seems OK
+-	 */
+-	err = readl_poll_timeout(priv->ioaddr + EMAC_BASIC_CTL1, v,
+-				 !(v & 0x01), 100, 100000);
+-
+-	if (err) {
++	if (err)
+ 		dev_err(priv->device, "EMAC reset timeout\n");
+-		return err;
+-	}
+-	return 0;
++
++	return err;
+ }
+ 
+ /* Search in mdio-mux node for internal PHY node and get its clk/reset */
+@@ -1183,6 +1199,12 @@
+ 	if (IS_ERR(plat_dat))
+ 		return PTR_ERR(plat_dat);
+ 
++	/* No address in the device tree: the fixed one made from the chip's
++	 * serial number, not a new random one on every boot.
++	 */
++	if (!is_valid_ether_addr(stmmac_res.mac))
++		get_custom_mac_address(1, "eth", stmmac_res.mac);
++
+ 	/* platform data specifying hardware features and callbacks.
+ 	 * hardware features were copied from Allwinner drivers.
+ 	 */
+@@ -1225,10 +1247,6 @@
+ 			dev_err(&pdev->dev, "Failed to register mux\n");
+ 			goto dwmac_mux;
+ 		}
+-	} else {
+-		ret = sun8i_dwmac_reset(priv);
+-		if (ret)
+-			goto dwmac_remove;
+ 	}
+ 
+ 	pm_runtime_put(&pdev->dev);

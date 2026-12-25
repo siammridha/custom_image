@@ -176,8 +176,9 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 Print server for one Epson L130 on USB: CUPS, Avahi, NetBird, Tailscale, SSH,
 updates. Not yet tested on a real Pi (only in a VM and a chroot).
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
-  apps), Wi-Fi only (`wifi_*` in `config/network`; WPA2). The LAN port has no
-  driver (`CONFIG_ETHERNET` is off).
+  apps), Wi-Fi (`wifi_*` in `config/network`; WPA2). The LAN port is
+  temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
+  to take out to remove it.
 - Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`
   (CUPS, Avahi and printer settings), `external/patches-opi-zero3/` (kernel),
   `external/package/uwe5622` (Wi-Fi) and `gutenprint-l130` (only the L130's

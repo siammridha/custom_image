@@ -142,7 +142,7 @@
 
 *OpenUI *ColorModel/Color Model: PickOne
 *OrderDependency: 2 AnySetup *ColorModel
-*DefaultColorModel: Gray
+*DefaultColorModel: RGB
 *StpDefaultColorModel: RGB
 *ColorModel Gray/Grayscale:	"<</cupsColorSpace 0/cupsColorOrder 0>>setpagedevice"
 *ColorModel Black/Inverted Grayscale:	"<</cupsColorSpace 3/cupsColorOrder 0>>setpagedevice"
@@ -270,4 +270,12 @@
 *APPrinterPreset TextGraphics/Mixed Text and Graphics: "*StpImageType TextGraphics"
 *APPrinterPreset Photo/Photograph: "*StpImageType Photo"
 *APPrinterPreset LineArt/Line Art: "*StpImageType LineArt"
+*% What AirPrint's quality levels (Draft, Normal, High) mean, in color and in
+*% black and white. CUPS reads these (cups/ppd-cache.c).
+*APPrinterPreset ColorDraft/Color Draft: "*ColorModel RGB *StpQuality Draft com.apple.print.preset.quality low com.apple.print.preset.output-mode color"
+*APPrinterPreset ColorNormal/Color Normal: "*ColorModel RGB *StpQuality Standard com.apple.print.preset.quality mid com.apple.print.preset.output-mode color"
+*APPrinterPreset ColorHigh/Color High: "*ColorModel RGB *StpQuality Photo *StpImageType Photo com.apple.print.preset.quality high com.apple.print.preset.output-mode color"
+*APPrinterPreset GrayDraft/Gray Draft: "*ColorModel Gray *StpQuality Draft com.apple.print.preset.quality low com.apple.print.preset.output-mode monochrome"
+*APPrinterPreset GrayNormal/Gray Normal: "*ColorModel Gray *StpQuality Standard com.apple.print.preset.quality mid com.apple.print.preset.output-mode monochrome"
+*APPrinterPreset GrayHigh/Gray High: "*ColorModel Gray *StpQuality Photo *StpImageType Photo com.apple.print.preset.quality high com.apple.print.preset.output-mode monochrome"
 

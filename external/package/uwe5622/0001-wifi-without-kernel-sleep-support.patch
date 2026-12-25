@@ -1,0 +1,20 @@
+Wi-Fi: work with a kernel without CONFIG_PM_SLEEP
+
+Without it wakeup_source_register() always returns NULL. The driver then
+stopped sprdwl_cmd_init() before its mutex and completion were set up: no
+command to the Wi-Fi chip worked, and the driver crashed when it gave up.
+The other wakeup source functions accept NULL.
+
+--- a/uwe5622/unisocwifi/cmdevt.c
++++ b/uwe5622/unisocwifi/cmdevt.c
+@@ -259,10 +259,6 @@
+ #else
+ 	cmd->wake_lock = wakeup_source_register(NULL,"Wi-Fi_cmd_wakelock");
+ #endif
+-	if (!cmd->wake_lock) {
+-		wl_err("%s wakeup source register error.\n", __func__);
+-		return -EINVAL;
+-	}
+ 
+ #ifdef CP2_RESET_SUPPORT
+ 	if (atomic_read(&cmd->refcnt) >= SPRDWL_CMD_EXIT_VAL)
