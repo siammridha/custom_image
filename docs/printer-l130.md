@@ -10,39 +10,82 @@ first (`address` in `config/devices/printer`), in the same window:
 PI=<address of the Pi>
 ```
 
-## Add the printer to the Mac
+## Add the printer to the Mac (System Settings)
 
-From the project folder:
+Works from another network too, where the printer does not show up by itself.
 
-```
-P=external/board/wyse/printer/l130-mac.ppd
-U=ipp://$PI:631/printers/EPSON_L130_Series
-lpadmin -p Epson_L130_Pi -D "Epson L130 (Pi)" -E -v $U -P $P
-```
+1. Open System Settings > Printers & Scanners > Add Printer, Scanner, or Fax…
+2. Click the IP tab (the globe) and fill in:
 
-If the printer was added before, the same command changes it. To remove it:
-`lpadmin -x Epson_L130_Pi`.
+   | Field | Value |
+   |---|---|
+   | Address | the Pi's address |
+   | Protocol | Internet Printing Protocol – IPP |
+   | Queue | `printers/EPSON_L130_Series` (no `/` at the start) |
+   | Name | `Epson L130` |
+   | Use | AirPrint |
 
-On a Mac without the project folder: copy `l130-mac.ppd` to it, and set `P` to
-where the file is.
+3. Click Add.
 
-Quit the app you print from (Cmd+Q) and open it again. In the print window,
-choose Epson L130 (Pi) and open **Printer Options**. The settings are there:
-color, media type, print quality, resolution, borderless, image type.
+With the protocol AirPrint it did not work: "Unable to communicate with the
+printer at this time". The Mac then asked for `/`, and the Pi only answers on
+`/printers/EPSON_L130_Series`.
 
-The warning "Printer drivers are deprecated" is normal.
+## Add the settings file (Utility and photo presets)
 
-Check that the Mac has the color setting:
+Needed once per Mac. The Mac keeps its own copy, also after a restart. Do it
+again only if the printer was removed and added again, or the file changed.
+The Mac can't get this file from the Pi by itself.
 
-```
-lpoptions -p Epson_L130_Pi -l | grep color-mode
-```
+| | Without the file | With the file |
+|---|---|---|
+| Color, quality, paper type | Yes | Yes |
+| Photo presets | Only Matte | Plain, Photo, Glossy, Matte |
+| Utility (test page, head cleaning) | No | Yes |
 
-It prints `print-color-mode/Color or Black and White: monochrome *color`.
+1. Copy `external/board/wyse/printer/l130-mac.ppd` to the Mac (AirDrop, USB
+   stick or shared folder).
+2. In Terminal, go to the folder with the file.
+3. If the printer was added in System Settings with the name `Epson L130`:
 
-`l130-mac.ppd` is `l130.ppd` with these changes: no driver programs (the Mac
-sends the PDF, the Pi has the driver), and `ColorModel` is named
-`print-color-mode`. After changing `l130.ppd`, change it too.
+   ```
+   lpadmin -p Epson_L130 -P l130-mac.ppd
+   ```
+
+   If it was not added yet, this adds it with the file:
+
+   ```
+   U=ipp://$PI/printers/EPSON_L130_Series
+   lpadmin -p Epson_L130 -E -v $U -P l130-mac.ppd
+   ```
+
+4. Quit the app you print from (Cmd+Q) and open it again.
+
+The warning "Printer drivers are deprecated" is normal. The Mac shows driver
+version 1.0. To remove the printer: `lpadmin -x Epson_L130`.
+
+Utility is in System Settings > Printers & Scanners > Epson L130 > Options &
+Supplies.
+
+The presets set color, quality and paper type, not paper size or scale. The
+Mac may start with US Letter: set "Default paper size" to A4 in Printers &
+Scanners.
+
+## Size: Scale to Fit or 100%
+
+The L130 can't print without margins (borderless). It leaves 3.2 mm (0.12
+inch) white on every side. Choose the scale in the Mac's print window:
+
+| Scale | Result | Use for |
+|---|---|---|
+| Scale to Fit | The page is made a little smaller (about 97%), so nothing should be cut | Documents, photos |
+| 100% | Real size; the outer 3.2 mm of the page is cut | Passport photos (3.5 x 4.5 cm) |
+
+Tested: at 100%, a 3.5 x 4.5 cm box came out about that size.
+
+If only part of a photo shows at 100%, its pixels per inch are wrong. In
+Preview: Tools > Adjust Size, turn off "Resample image", set 300
+pixels/inch. A photo of 2481 x 3507 pixels is then exactly A4.
 
 ## Color: what was wrong and the fix
 
@@ -56,15 +99,14 @@ There were two problems.
    | `l130.ppd` | `*DefaultColorModel: Gray` | `*DefaultColorModel: RGB` |
    | `printers.conf` | `Option print-color-mode monochrome` | `Option print-color-mode color` |
 
-   The running Pi was changed too, but it forgets that at a restart. The fix
-   stays only with an image built after this change.
-2. **The Mac's print window had no color setting.** The Mac's file now calls
+2. **The Mac's print window had no color setting.** The first Mac file called
    it `print-color-mode` (choices `color` and `monochrome`), a name the Pi's
    CUPS also understands. Tested with the Pi's `pdftoraster`: `color` gives
-   RGB, `monochrome` gives gray.
+   RGB, `monochrome` gives gray. The file used now has Apple's own form, with
+   `ColorModel` (Color, Grayscale).
 
-To print a photo: Color, your paper type, Print Quality Photo, Image Type
-Photograph, and the right Paper Size. Save them under Presets.
+To print a photo: choose the "Photo on ..." preset for your paper, the right
+paper size, and the scale (above).
 
 ## Nozzle check
 
@@ -128,14 +170,19 @@ The L130 has no ink sensor. Look at the tanks; refill at the lower line.
 | Router did not show the Pi's name | The Pi did not send it | wyse-init sends the host name with DHCP (Pi only) |
 | Install over the network broke off | No VPN for 30 min, so the Pi restarted during the install (vpn-guard) | Wrote the SD card instead |
 | SSH hung during the first start | Not found | Did not come back so far |
+| "gziptoany" error when printing | The program was not in the image | Added to the list in `post-build-opi-zero3.sh` |
+| Color photos stopped with an error | `rastertopdf` used memory it had already freed | `external/patches-opi-zero3/cups-filters/0001-*.patch` |
+| The green light did nothing | The kernel had no support for the lights | Turned on in `linux-opi-zero3.fragment`; `wyse-init run light` |
+
+The green light blinks until Wi-Fi is connected, then stays on. The red light
+is on when the Pi has power.
 
 Working on the Pi: LAN, Wi-Fi connects, host name, NetBird connects, SSH,
-CUPS, printing over USB.
+CUPS, printing over USB, updates through raptor.
 
 Still to do:
-- Build a new image with the color fix and install it.
 - Test with Wi-Fi only (LAN cable out). The Pi's address is then a different
   one: run the `lpadmin` command again with the new `PI`.
 - Tailscale: log in once and save its state (`CLAUDE.md`).
-- NetBird shows 0 peers: check the groups of `printer` in the dashboard.
-- Confirm that a color picture and the head cleaning come out right.
+- Print from an iPhone.
+- Confirm Scale to Fit with a test page, and the head cleaning.

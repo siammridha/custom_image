@@ -108,6 +108,7 @@ pub fn main(name: &str) {
             prio::as_app();
             start(0, "avahi-daemon", &[]);
         }
+        "light" => light(),
         #[cfg(target_arch = "x86_64")]
         "apps" => {
             // The Alpine subsystem, which starts the apps (alpine.rs).
@@ -121,6 +122,27 @@ pub fn main(name: &str) {
 
 /// The Orange Pi's Wi-Fi interface.
 const WLAN: &str = "wlan0";
+
+/// The Orange Pi's green light: blinks until Wi-Fi is connected, then stays
+/// on. The kernel starts the blinking (0004-orangepi-zero3-light.patch).
+fn light() -> ! {
+    const LED: &str = "/sys/class/leds/green:status";
+    if !Path::new(LED).exists() {
+        sys::idle();
+    }
+    let mut last = None;
+    loop {
+        let up = sys::read_trim(&format!("/sys/class/net/{WLAN}/operstate")) == "up";
+        if last != Some(up) {
+            sys::put(&format!("{LED}/trigger"), if up { "none" } else { "timer" });
+            if up {
+                sys::put(&format!("{LED}/brightness"), "1");
+            }
+            last = Some(up);
+        }
+        sys::sleep(2);
+    }
+}
 
 /// Wait until a network interface exists.
 fn wait_for(iface: &str) {

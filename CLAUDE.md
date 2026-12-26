@@ -174,7 +174,8 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 # Orange Pi Zero 3 (model `opi-zero3`)
 
 Print server for one Epson L130 on USB: CUPS, Avahi, NetBird, Tailscale, SSH,
-updates. Not yet tested on a real Pi (only in a VM and a chroot).
+updates. Runs and prints on the real Pi. Printer use, colors and sizes:
+`docs/printer-l130.md`.
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
   apps), Wi-Fi (`wifi_*` in `config/network`; WPA2). The LAN port is
   temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
@@ -187,17 +188,20 @@ updates. Not yet tested on a real Pi (only in a VM and a chroot).
 - `post-build-opi-zero3.sh` runs at the end of `post-build.sh`. It keeps only
   the listed programs and data, and deletes libraries no program asks for. A
   new program must be added to its list.
-- Boot: U-Boot (at 256K on the SD card, 768K at most;
-  `uboot-opi-zero3.fragment`) starts GRUB from p1. Roots, `grubenv` and
+- Boot: U-Boot (at 8K on the SD card, 768K at most; the partition list is at
+  960K; `uboot-opi-zero3.fragment`) starts GRUB from p1. Roots, `grubenv` and
   updates work as on the Wyse. Each root also has `/boot/board.dtb`. After
   changing the U-Boot fragment: `make MODEL=opi-zero3 DEVICE=...
   uboot-dirclean`.
-- wyse-init runs `wifi`, `dhcp`, `cupsd` and `avahi` as services; cupsd and
+- wyse-init runs `wifi`, `dhcp`, `light` (green light: blinks until Wi-Fi is
+  connected, then on), `cupsd` and `avahi` as services; cupsd and
   Avahi are in the cgroup `apps`. Print jobs are in `/data/cups`.
 - The printer is announced by a fixed file (`printer/printer.service`), not by
   cupsd. When the formats or the PPD change, change it too.
 - Prints PDF, URF (iPhone), PWG (Android), PNG, JPEG and text; no
-  PostScript. No admin web page.
+  PostScript. No admin web page. The L130 has no borderless printing.
+- `printer/l130-mac.ppd` is the settings file for the Mac, installed there by
+  hand. It is not in the image.
 - Install: write `disk.img.gz` to the SD card (`config/README`);
   `scripts/install.sh` refuses this model. Later: `scripts/deploy.sh`.
 - The build host is arm64 too: the image's programs run in a `sudo chroot`

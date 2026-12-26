@@ -1,0 +1,14 @@
+Orange Pi Zero 3: the green light blinks from the start
+
+wyse-init (run light) turns it on without blinking when Wi-Fi is connected.
+
+--- a/arch/arm64/boot/dts/allwinner/sun50i-h616-orangepi-zero.dtsi
++++ b/arch/arm64/boot/dts/allwinner/sun50i-h616-orangepi-zero.dtsi
+@@ -36,6 +36,7 @@
+ 			function = LED_FUNCTION_STATUS;
+ 			color = <LED_COLOR_ID_GREEN>;
+ 			gpios = <&pio 2 13 GPIO_ACTIVE_HIGH>; /* PC13 */
++			linux,default-trigger = "timer";
+ 		};
+ 	};
+ 

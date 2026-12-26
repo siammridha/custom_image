@@ -1,271 +1,207 @@
 *PPD-Adobe: "4.3"
-*% PPD file for CUPS/Gutenprint.
-*% Copyright 1993-2008 by Mike Sweet and Robert Krawitz.
-*% This program is free software; you can redistribute it and/or
-*% modify it under the terms of the GNU General Public License,
-*% either version 2, or (at your option) any later version,
-*% as published by the Free Software Foundation.
-*% This program is distributed in the hope that it will be useful, but
-*% WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
-*% or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-*% for more details.
-*% You should have received a copy of the GNU General Public License
-*% along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*FormatVersion:	"4.3"
-*FileVersion:	"5.3.5"
+*% Epson L130 on the Pi, for the Mac. Same form as the file the Mac makes for
+*% an AirPrint printer, plus cupsCommands for the Utility buttons.
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
-*PCFileName:	"STP01418.PPD"
-*Manufacturer:	"Epson"
-*Product:	"(Epson L130)"
-*ModelName:     "Epson L130"
-*ShortNickName: "Epson L130"
-*NickName:      "Epson L130 - CUPS+Gutenprint v5.3.5"
-*PSVersion:	"(3010.000) 0"
-*LanguageLevel:	"3"
-*ColorDevice:	True
-*DefaultColorSpace:	RGB
-*cupsManualCopies: True
-*cupsFilter2: "application/vnd.cups-pdf application/pdf 10 -"
-*cupsCommands:   "Clean PrintSelfTestPage "
-*FileSystem:	False
-*LandscapeOrientation: Plus90
-*TTRasterizer:	Type42
-*cupsVersion:	1.2
-
-*StpDriverName:	"escp2-l130"
-*StpDriverModelFamily:	"80_escp2"
-*StpLocale:	"C"
-*VariablePaperSize: true
-
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*FileSystem: False
+*cupsVersion: 2.0
+*cupsModelNumber: 0
+*cupsSNMPSupplies: False
+*APAirPrint: True
+*APAirPrintVersion: 1.7
+*APURFVersion: 1.4
+*PCFileName: "L130AIR.PPD"
+*ModelName: "EPSON L130 Series"
+*Product: "(EPSON L130 Series)"
+*ShortNickName: "EPSON L130 Series"
+*Manufacturer: "EPSON"
+*NickName: "EPSON L130 Series-AirPrint"
+*Throughput: 1
+*cupsSingleFile: True
+*cupsCommands: "Clean PrintSelfTestPage"
+*cupsFilter2: "application/vnd.cups-command application/vnd.cups-command 0 -"
+*cupsFilter2: "image/urf image/urf 10 -"
+*cupsFilter2: "image/jpeg image/jpeg 0 -"
+*cupsMaxCopies: 99
+*ColorDevice: True
+*APColorSpaces: true
+*DefaultColorSpace: RGB
+*cupsICCProfile Gray../Grayscale: "/System/Library/ColorSync/Profiles/Generic Gray Gamma 2.2 Profile.icc"
+*cupsICCProfile RGB../Color: "/System/Library/ColorSync/Profiles/sRGB Profile.icc"
+*OpenUI *ColorModel/Color Mode: PickOne
+*OrderDependency: 10 AnySetup *ColorModel
+*DefaultColorModel: RGB
+*ColorModel Gray/Grayscale: "<</cupsColorSpace 18/cupsBitsPerColor 8/cupsColorOrder 0/cupsCompression 0>>setpagedevice"
+*ColorModel RGB/Color: "<</cupsColorSpace 19/cupsBitsPerColor 8/cupsColorOrder 0/cupsCompression 0>>setpagedevice"
+*CloseUI: *ColorModel
+*LandscapeOrientation: Minus90
+*DefaultResolution: 360x360dpi
+*OpenUI *cupsPrintQuality/Quality: PickOne
+*OrderDependency: 10 AnySetup *cupsPrintQuality
+*DefaultcupsPrintQuality: Normal
+*cupsPrintQuality Draft/Draft: "<</cupsInteger1 3 /HWResolution[360 360]>>setpagedevice"
+*cupsPrintQuality Normal/Normal: "<</cupsInteger1 4 /HWResolution[360 360]>>setpagedevice"
+*cupsPrintQuality High/High: "<</cupsInteger1 5 /HWResolution[360 360]>>setpagedevice"
+*CloseUI: *cupsPrintQuality
+*DefaultOutputOrder: Reverse
 *OpenUI *PageSize/Media Size: PickOne
 *OrderDependency: 10 AnySetup *PageSize
-*StpStpPageSize: 0 1 2 0 255 0.000 0.000 0.000
 *DefaultPageSize: A4
-*StpDefaultPageSize: Letter
-*PageSize Letter/Letter:	"<</PageSize[612.000 792.000]/ImagingBBox null>>setpagedevice"
-*PageSize Legal/Legal:	"<</PageSize[612.000 1008.000]/ImagingBBox null>>setpagedevice"
-*PageSize Executive/Executive:	"<</PageSize[522.000 756.000]/ImagingBBox null>>setpagedevice"
-*PageSize Postcard/Postcard:	"<</PageSize[283.000 416.000]/ImagingBBox null>>setpagedevice"
-*PageSize w288h432/4x6:	"<</PageSize[288.000 432.000]/ImagingBBox null>>setpagedevice"
-*PageSize w360h504/5x7:	"<</PageSize[360.000 504.000]/ImagingBBox null>>setpagedevice"
-*PageSize c8x10/8x10:	"<</PageSize[576.000 720.000]/ImagingBBox null>>setpagedevice"
-*PageSize Statement/Manual:	"<</PageSize[396.000 612.000]/ImagingBBox null>>setpagedevice"
-*PageSize A4/A4:	"<</PageSize[595.000 842.000]/ImagingBBox null>>setpagedevice"
-*PageSize A5/A5:	"<</PageSize[420.000 595.000]/ImagingBBox null>>setpagedevice"
-*PageSize A6/A6:	"<</PageSize[297.000 420.000]/ImagingBBox null>>setpagedevice"
-*PageSize ISOB5/B5 ISO:	"<</PageSize[498.000 708.000]/ImagingBBox null>>setpagedevice"
-*PageSize B5/B5 JIS:	"<</PageSize[518.000 727.000]/ImagingBBox null>>setpagedevice"
-*PageSize C5/C5:	"<</PageSize[459.000 649.000]/ImagingBBox null>>setpagedevice"
-*PageSize C6/C6:	"<</PageSize[323.000 459.000]/ImagingBBox null>>setpagedevice"
-*PageSize DL/DL:	"<</PageSize[311.000 623.000]/ImagingBBox null>>setpagedevice"
-*PageSize w283h425/10cm x 15cm:	"<</PageSize[283.000 425.000]/ImagingBBox null>>setpagedevice"
-*PageSize COM10/Commercial 10:	"<</PageSize[297.000 684.000]/ImagingBBox null>>setpagedevice"
+*PageSize Letter/US Letter: "<</PageSize[612.0000 792.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize Legal/US Legal: "<</PageSize[612.0000 1008.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize Executive/Executive: "<</PageSize[522.0000 756.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize Statement/Statement: "<</PageSize[396.0000 612.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize A4/A4: "<</PageSize[595.2756 841.8898]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize A5/A5: "<</PageSize[419.5276 595.2756]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize A6/A6: "<</PageSize[297.6378 419.5276]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize ISOB5/B5 ISO: "<</PageSize[498.8976 708.6614]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize B5/B5 JIS: "<</PageSize[518.0000 727.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize 4x6/4 x 6 in: "<</PageSize[288.0000 432.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize 5x7/5 x 7 in: "<</PageSize[360.0000 504.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize 8x10/8 x 10 in: "<</PageSize[576.0000 720.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize 100x150mm/10 x 15 cm: "<</PageSize[283.4646 425.1969]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize Postcard/Postcard: "<</PageSize[283.0000 416.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize Env10/Envelope #10: "<</PageSize[297.0000 684.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize EnvC5/Envelope C5: "<</PageSize[459.2126 649.1339]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize EnvC6/Envelope C6: "<</PageSize[323.1496 459.2126]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageSize EnvDL/Envelope DL: "<</PageSize[311.8110 623.6220]/ImagingBBox null/Orientation 0>>setpagedevice"
 *CloseUI: *PageSize
-
 *OpenUI *PageRegion/Media Size: PickOne
 *OrderDependency: 10 AnySetup *PageRegion
 *DefaultPageRegion: A4
-*StpDefaultPageRegion: Letter
-*PageRegion Letter/Letter:	"<</PageSize[612.000 792.000]/ImagingBBox null>>setpagedevice"
-*PageRegion Legal/Legal:	"<</PageSize[612.000 1008.000]/ImagingBBox null>>setpagedevice"
-*PageRegion Executive/Executive:	"<</PageSize[522.000 756.000]/ImagingBBox null>>setpagedevice"
-*PageRegion Postcard/Postcard:	"<</PageSize[283.000 416.000]/ImagingBBox null>>setpagedevice"
-*PageRegion w288h432/4x6:	"<</PageSize[288.000 432.000]/ImagingBBox null>>setpagedevice"
-*PageRegion w360h504/5x7:	"<</PageSize[360.000 504.000]/ImagingBBox null>>setpagedevice"
-*PageRegion c8x10/8x10:	"<</PageSize[576.000 720.000]/ImagingBBox null>>setpagedevice"
-*PageRegion Statement/Manual:	"<</PageSize[396.000 612.000]/ImagingBBox null>>setpagedevice"
-*PageRegion A4/A4:	"<</PageSize[595.000 842.000]/ImagingBBox null>>setpagedevice"
-*PageRegion A5/A5:	"<</PageSize[420.000 595.000]/ImagingBBox null>>setpagedevice"
-*PageRegion A6/A6:	"<</PageSize[297.000 420.000]/ImagingBBox null>>setpagedevice"
-*PageRegion ISOB5/B5 ISO:	"<</PageSize[498.000 708.000]/ImagingBBox null>>setpagedevice"
-*PageRegion B5/B5 JIS:	"<</PageSize[518.000 727.000]/ImagingBBox null>>setpagedevice"
-*PageRegion C5/C5:	"<</PageSize[459.000 649.000]/ImagingBBox null>>setpagedevice"
-*PageRegion C6/C6:	"<</PageSize[323.000 459.000]/ImagingBBox null>>setpagedevice"
-*PageRegion DL/DL:	"<</PageSize[311.000 623.000]/ImagingBBox null>>setpagedevice"
-*PageRegion w283h425/10cm x 15cm:	"<</PageSize[283.000 425.000]/ImagingBBox null>>setpagedevice"
-*PageRegion COM10/Commercial 10:	"<</PageSize[297.000 684.000]/ImagingBBox null>>setpagedevice"
+*PageRegion Letter/US Letter: "<</PageSize[612.0000 792.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion Legal/US Legal: "<</PageSize[612.0000 1008.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion Executive/Executive: "<</PageSize[522.0000 756.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion Statement/Statement: "<</PageSize[396.0000 612.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion A4/A4: "<</PageSize[595.2756 841.8898]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion A5/A5: "<</PageSize[419.5276 595.2756]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion A6/A6: "<</PageSize[297.6378 419.5276]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion ISOB5/B5 ISO: "<</PageSize[498.8976 708.6614]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion B5/B5 JIS: "<</PageSize[518.0000 727.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion 4x6/4 x 6 in: "<</PageSize[288.0000 432.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion 5x7/5 x 7 in: "<</PageSize[360.0000 504.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion 8x10/8 x 10 in: "<</PageSize[576.0000 720.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion 100x150mm/10 x 15 cm: "<</PageSize[283.4646 425.1969]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion Postcard/Postcard: "<</PageSize[283.0000 416.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion Env10/Envelope #10: "<</PageSize[297.0000 684.0000]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion EnvC5/Envelope C5: "<</PageSize[459.2126 649.1339]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion EnvC6/Envelope C6: "<</PageSize[323.1496 459.2126]/ImagingBBox null/Orientation 0>>setpagedevice"
+*PageRegion EnvDL/Envelope DL: "<</PageSize[311.8110 623.6220]/ImagingBBox null/Orientation 0>>setpagedevice"
 *CloseUI: *PageRegion
-
 *DefaultImageableArea: A4
-*StpDefaultImageableArea: Letter
-*ImageableArea Letter/Letter:	"0.000 0.000 612.000 792.000"
-*ImageableArea Legal/Legal:	"0.000 0.000 612.000 1008.000"
-*ImageableArea Executive/Executive:	"0.000 0.000 522.000 756.000"
-*ImageableArea Postcard/Postcard:	"0.000 0.000 283.000 416.000"
-*ImageableArea w288h432/4x6:	"0.000 0.000 288.000 432.000"
-*ImageableArea w360h504/5x7:	"0.000 0.000 360.000 504.000"
-*ImageableArea c8x10/8x10:	"0.000 0.000 576.000 720.000"
-*ImageableArea Statement/Manual:	"0.000 0.000 396.000 612.000"
-*ImageableArea A4/A4:	"0.000 0.000 595.000 842.000"
-*ImageableArea A5/A5:	"0.000 0.000 420.000 595.000"
-*ImageableArea A6/A6:	"0.000 0.000 297.000 420.000"
-*ImageableArea ISOB5/B5 ISO:	"0.000 0.000 498.000 708.000"
-*ImageableArea B5/B5 JIS:	"0.000 0.000 518.000 727.000"
-*ImageableArea C5/C5:	"0.000 0.000 459.000 649.000"
-*ImageableArea C6/C6:	"0.000 0.000 323.000 459.000"
-*ImageableArea DL/DL:	"0.000 0.000 311.000 623.000"
-*ImageableArea w283h425/10cm x 15cm:	"0.000 0.000 283.000 425.000"
-*ImageableArea COM10/Commercial 10:	"0.000 0.000 297.000 684.000"
-
 *DefaultPaperDimension: A4
-*StpDefaultPaperDimension: Letter
-*PaperDimension Letter/Letter:	"612.000 792.000"
-*PaperDimension Legal/Legal:	"612.000 1008.000"
-*PaperDimension Executive/Executive:	"522.000 756.000"
-*PaperDimension Postcard/Postcard:	"283.000 416.000"
-*PaperDimension w288h432/4x6:	"288.000 432.000"
-*PaperDimension w360h504/5x7:	"360.000 504.000"
-*PaperDimension c8x10/8x10:	"576.000 720.000"
-*PaperDimension Statement/Manual:	"396.000 612.000"
-*PaperDimension A4/A4:	"595.000 842.000"
-*PaperDimension A5/A5:	"420.000 595.000"
-*PaperDimension A6/A6:	"297.000 420.000"
-*PaperDimension ISOB5/B5 ISO:	"498.000 708.000"
-*PaperDimension B5/B5 JIS:	"518.000 727.000"
-*PaperDimension C5/C5:	"459.000 649.000"
-*PaperDimension C6/C6:	"323.000 459.000"
-*PaperDimension DL/DL:	"311.000 623.000"
-*PaperDimension w283h425/10cm x 15cm:	"283.000 425.000"
-*PaperDimension COM10/Commercial 10:	"297.000 684.000"
-
-*MaxMediaWidth:  "612.000"
-*MaxMediaHeight: "86400.000"
-*HWMargins:      0.000 0.000 0.000 0.000
-*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
-*ParamCustomPageSize Width:        1 points 144.000 612.000
-*ParamCustomPageSize Height:       2 points 144.000 86400.000
-*ParamCustomPageSize WidthOffset:  3 points 0 0
-*ParamCustomPageSize HeightOffset: 4 points 0 0
-*ParamCustomPageSize Orientation:  5 int 0 0
-
-*OpenUI *print-color-mode/Color or Black and White: PickOne
-*OrderDependency: 2 AnySetup *print-color-mode
-*Defaultprint-color-mode: color
-*StpDefaultprint-color-mode: color
-*print-color-mode monochrome/Black and White:	"<</cupsColorSpace 0/cupsColorOrder 0>>setpagedevice"
-*print-color-mode color/Color:	"<</cupsColorSpace 1/cupsColorOrder 0>>setpagedevice"
-*CloseUI: *print-color-mode
-
-*OpenUI *StpColorPrecision/Color Precision: PickOne
-*OrderDependency: 1 AnySetup *StpColorPrecision
-*DefaultStpColorPrecision: Normal
-*StpDefaultStpColorPrecision: Normal
-*StpColorPrecision Normal/Normal:	"<</cupsBitsPerColor 8>>setpagedevice"
-*StpColorPrecision Best/Best:	"<</cupsBitsPerColor 8/cupsPreferredBitsPerColor 16>>setpagedevice"
-*CloseUI: *StpColorPrecision
-
+*PaperDimension Letter: "612.0000 792.0000"
+*ImageableArea Letter: "9.0000 9.0000 603.0000 783.0000"
+*PaperDimension Legal: "612.0000 1008.0000"
+*ImageableArea Legal: "9.0000 9.0000 603.0000 999.0000"
+*PaperDimension Executive: "522.0000 756.0000"
+*ImageableArea Executive: "9.0000 9.0000 513.0000 747.0000"
+*PaperDimension Statement: "396.0000 612.0000"
+*ImageableArea Statement: "9.0000 9.0000 387.0000 603.0000"
+*PaperDimension A4: "595.2756 841.8898"
+*ImageableArea A4: "9.0000 9.0000 586.2756 832.8898"
+*PaperDimension A5: "419.5276 595.2756"
+*ImageableArea A5: "9.0000 9.0000 410.5276 586.2756"
+*PaperDimension A6: "297.6378 419.5276"
+*ImageableArea A6: "9.0000 9.0000 288.6378 410.5276"
+*PaperDimension ISOB5: "498.8976 708.6614"
+*ImageableArea ISOB5: "9.0000 9.0000 489.8976 699.6614"
+*PaperDimension B5: "518.0000 727.0000"
+*ImageableArea B5: "9.0000 9.0000 509.0000 718.0000"
+*PaperDimension 4x6: "288.0000 432.0000"
+*ImageableArea 4x6: "9.0000 9.0000 279.0000 423.0000"
+*PaperDimension 5x7: "360.0000 504.0000"
+*ImageableArea 5x7: "9.0000 9.0000 351.0000 495.0000"
+*PaperDimension 8x10: "576.0000 720.0000"
+*ImageableArea 8x10: "9.0000 9.0000 567.0000 711.0000"
+*PaperDimension 100x150mm: "283.4646 425.1969"
+*ImageableArea 100x150mm: "9.0000 9.0000 274.4646 416.1969"
+*PaperDimension Postcard: "283.0000 416.0000"
+*ImageableArea Postcard: "9.0000 9.0000 274.0000 407.0000"
+*PaperDimension Env10: "297.0000 684.0000"
+*ImageableArea Env10: "9.0000 9.0000 288.0000 675.0000"
+*PaperDimension EnvC5: "459.2126 649.1339"
+*ImageableArea EnvC5: "9.0000 9.0000 450.2126 640.1339"
+*PaperDimension EnvC6: "323.1496 459.2126"
+*ImageableArea EnvC6: "9.0000 9.0000 314.1496 450.2126"
+*PaperDimension EnvDL: "311.8110 623.6220"
+*ImageableArea EnvDL: "9.0000 9.0000 302.8110 614.6220"
 *OpenUI *MediaType/Media Type: PickOne
 *OrderDependency: 10 AnySetup *MediaType
-*StpStpMediaType: 0 1 0 0 255 0.000 0.000 0.000
-*DefaultMediaType: Plain
-*StpDefaultMediaType: Plain
-*MediaType Plain/Plain Paper:	"<</MediaType(Plain)>>setpagedevice"
-*MediaType PlainFast/Plain Paper Fast Load:	"<</MediaType(PlainFast)>>setpagedevice"
-*MediaType Postcard/Postcard:	"<</MediaType(Postcard)>>setpagedevice"
-*MediaType GlossyFilm/Glossy Film:	"<</MediaType(GlossyFilm)>>setpagedevice"
-*MediaType Transparency/Transparencies:	"<</MediaType(Transparency)>>setpagedevice"
-*MediaType Envelope/Envelopes:	"<</MediaType(Envelope)>>setpagedevice"
-*MediaType BackFilm/Back Light Film:	"<</MediaType(BackFilm)>>setpagedevice"
-*MediaType Matte/Matte Paper:	"<</MediaType(Matte)>>setpagedevice"
-*MediaType MatteHeavy/Matte Paper Heavyweight:	"<</MediaType(MatteHeavy)>>setpagedevice"
-*MediaType Inkjet/Inkjet Paper:	"<</MediaType(Inkjet)>>setpagedevice"
-*MediaType Coated/Photo Quality Inkjet Paper:	"<</MediaType(Coated)>>setpagedevice"
-*MediaType Photo/Photo Paper:	"<</MediaType(Photo)>>setpagedevice"
-*MediaType GlossyPhoto/Premium Glossy Photo Paper:	"<</MediaType(GlossyPhoto)>>setpagedevice"
-*MediaType Semigloss/Premium Semigloss Photo Paper:	"<</MediaType(Semigloss)>>setpagedevice"
-*MediaType Luster/Premium Luster Photo Paper:	"<</MediaType(Luster)>>setpagedevice"
-*MediaType GlossyPaper/Photo Quality Glossy Paper:	"<</MediaType(GlossyPaper)>>setpagedevice"
-*MediaType Ilford/Ilford Heavy Paper:	"<</MediaType(Ilford)>>setpagedevice"
-*MediaType ColorLife/ColorLife Paper:	"<</MediaType(ColorLife)>>setpagedevice"
-*MediaType Other/Other:	"<</MediaType(Other)>>setpagedevice"
+*DefaultMediaType: plain
+*MediaType plain/Plain Paper: ""
+*MediaType plain-fast/Plain Paper Fast Load: ""
+*MediaType stationery-inkjet/Inkjet Paper: ""
+*MediaType stationery-coated/Photo Quality Inkjet Paper: ""
+*MediaType photographic-matte/Matte Paper: ""
+*MediaType matte-heavy/Matte Paper Heavyweight: ""
+*MediaType photo/Photo Paper: ""
+*MediaType glossy-photo/Premium Glossy Photo Paper: ""
+*MediaType semigloss/Premium Semigloss Photo Paper: ""
+*MediaType luster/Premium Luster Photo Paper: ""
+*MediaType glossy-paper/Photo Quality Glossy Paper: ""
+*MediaType glossy-film/Glossy Film: ""
+*MediaType back-film/Back Light Film: ""
+*MediaType transparency/Transparencies: ""
+*MediaType postcard/Postcard: ""
+*MediaType envelope/Envelopes: ""
+*MediaType ilford/Ilford Heavy Paper: ""
+*MediaType color-life/ColorLife Paper: ""
+*MediaType other/Other: ""
 *CloseUI: *MediaType
-
-*OpenUI *StpQuality/Print Quality: PickOne
-*OrderDependency: 10 AnySetup *StpQuality
-*StpStpQuality: 0 1 0 0 255 0.000 0.000 0.000
-*DefaultStpQuality: Standard
-*StpDefaultStpQuality: Standard
-*StpQuality None/Manual Control:	"<</HWResolution[720 360]/cupsRowFeed 1>>setpagedevice"
-*StpQuality Economy/Economy:	"<</HWResolution[360 180]/cupsRowFeed 2>>setpagedevice"
-*StpQuality Draft/Draft:	"<</HWResolution[360 360]/cupsRowFeed 3>>setpagedevice"
-*StpQuality Standard/Standard:	"<</HWResolution[720 360]/cupsRowFeed 4>>setpagedevice"
-*StpQuality High/High:	"<</HWResolution[720 720]/cupsRowFeed 5>>setpagedevice"
-*StpQuality Photo/Photo:	"<</HWResolution[1440 720]/cupsRowFeed 6>>setpagedevice"
-*StpQuality HighPhoto/Super Photo:	"<</HWResolution[1440 1440]/cupsRowFeed 7>>setpagedevice"
-*StpQuality UltraPhoto/Ultra Photo:	"<</HWResolution[2880 1440]/cupsRowFeed 8>>setpagedevice"
-*StpQuality Best/Best:	"<</HWResolution[2880 1440]/cupsRowFeed 9>>setpagedevice"
-*CloseUI: *StpQuality
-
-*OpenUI *Resolution/Resolution: PickOne
-*OrderDependency: 10 AnySetup *Resolution
-*StpStpResolution: 0 1 0 1 255 0.000 0.000 0.000
-*DefaultResolution: 361x360dpi
-*StpDefaultResolution: 361x360dpi
-*Resolution 361x360dpi/Automatic:	"<</HWResolution[720 360]>>setpagedevice"
-*StpResolutionMap: 361x360dpi None
-*Resolution 360x180dpi/360 x 180 DPI Draft:	"<</HWResolution[360 180]/cupsCompression 2>>setpagedevice"
-*StpResolutionMap: 360x180dpi 360x180sw
-*Resolution 360dpi/360 DPI:	"<</HWResolution[360 360]/cupsCompression 3>>setpagedevice"
-*StpResolutionMap: 360dpi 360sw
-*Resolution 720x360dpi/720 x 360 DPI:	"<</HWResolution[720 360]/cupsCompression 4>>setpagedevice"
-*StpResolutionMap: 720x360dpi 720x360sw
-*Resolution 720dpi/720 DPI:	"<</HWResolution[720 720]/cupsCompression 5>>setpagedevice"
-*StpResolutionMap: 720dpi 720sw
-*Resolution 1440x720dpi/1440 x 720 DPI:	"<</HWResolution[1440 720]/cupsCompression 6>>setpagedevice"
-*StpResolutionMap: 1440x720dpi 1440x720sw
-*Resolution 1441x720dpi/2880 x 720 DPI:	"<</HWResolution[2880 720]/cupsCompression 7>>setpagedevice"
-*StpResolutionMap: 1441x720dpi 2880x720sw
-*Resolution 1442x720dpi/1440 x 1440 DPI:	"<</HWResolution[1440 1440]/cupsCompression 8>>setpagedevice"
-*StpResolutionMap: 1442x720dpi 1440x1440sw
-*Resolution 1443x720dpi/2880 x 1440 DPI:	"<</HWResolution[2880 1440]/cupsCompression 9>>setpagedevice"
-*StpResolutionMap: 1443x720dpi 2880x1440sw
-*Resolution 1444x720dpi/2880 x 2880 DPI:	"<</HWResolution[2880 2880]/cupsCompression 10>>setpagedevice"
-*StpResolutionMap: 1444x720dpi 2880x2880sw
-*CloseUI: *Resolution
-
-*OpenUI *OutputOrder/Output Order: PickOne
-*OrderDependency: 10 AnySetup *OutputOrder
-*DefaultOutputOrder: Reverse
-*StpDefaultOutputOrder: Reverse
-*OutputOrder Normal/Normal: ""
-*OutputOrder Reverse/Reverse: ""
-*CloseUI: *OutputOrder
-
-*OpenUI *StpiShrinkOutput/Shrink Page If Necessary to Fit Borders: PickOne
-*OrderDependency: 10 AnySetup *StpiShrinkOutput
-*DefaultStpiShrinkOutput: Shrink
-*StpDefaultStpiShrinkOutput: Shrink
-*StpiShrinkOutput Shrink/Shrink (print the whole page): ""
-*StpiShrinkOutput Crop/Crop (preserve dimensions): ""
-*StpiShrinkOutput Expand/Expand (use maximum page area): ""
-*CloseUI: *StpiShrinkOutput
-
-*OpenUI *StpFullBleed/Borderless: PickOne
-*OrderDependency: 10 AnySetup *StpFullBleed
-*StpStpFullBleed: 2 1 0 0 255 0.000 0.000 0.000
-*DefaultStpFullBleed: False
-*StpDefaultStpFullBleed: False
-*StpFullBleed False/No: ""
-*StpFullBleed True/Yes: ""
-*CloseUI: *StpFullBleed
-
-*OpenUI *StpImageType/Image Type: PickOne
-*OrderDependency: 10 AnySetup *StpImageType
-*StpStpImageType: 0 1 1 0 255 0.000 0.000 0.000
-*DefaultStpImageType: TextGraphics
-*StpDefaultStpImageType: TextGraphics
-*StpImageType None/Manual Control: ""
-*StpImageType Text/Text: ""
-*StpImageType Graphics/Graphics: ""
-*StpImageType TextGraphics/Mixed Text and Graphics: ""
-*StpImageType Photo/Photograph: ""
-*StpImageType LineArt/Line Art: ""
-*CloseUI: *StpImageType
-
-*APPrinterPreset Text/Text: "*StpImageType Text"
-*APPrinterPreset Graphics/Graphics: "*StpImageType Graphics"
-*APPrinterPreset TextGraphics/Mixed Text and Graphics: "*StpImageType TextGraphics"
-*APPrinterPreset Photo/Photograph: "*StpImageType Photo"
-*APPrinterPreset LineArt/Line Art: "*StpImageType LineArt"
-
+*APPrinterPreset Gray_with_Paper_Auto-Detect/Black and White: "
+	*cupsPrintQuality Normal
+	*ColorModel Gray
+	com.apple.print.preset.graphicsType General
+	com.apple.print.preset.quality mid
+	com.apple.print.preset.media-front-coating autodetect
+	com.apple.print.preset.output-mode monochrome"
+*End
+*APPrinterPreset Color_with_Paper_Auto-Detect/Color: "
+	*cupsPrintQuality Normal
+	*ColorModel RGB
+	com.apple.print.preset.graphicsType General
+	com.apple.print.preset.quality mid
+	com.apple.print.preset.media-front-coating autodetect
+	com.apple.print.preset.output-mode color"
+*End
+*APPrinterPreset Photo_on_Plain_Paper/Photo on Plain Paper: "
+	*cupsPrintQuality High
+	*ColorModel RGB
+	*MediaType plain
+	com.apple.print.preset.graphicsType Photo
+	com.apple.print.preset.quality high
+	com.apple.print.preset.media-front-coating none
+	com.apple.print.preset.output-mode color"
+*End
+*APPrinterPreset Photo_on_Photo_Paper/Photo on Photo Paper: "
+	*cupsPrintQuality High
+	*ColorModel RGB
+	*MediaType photo
+	com.apple.print.preset.graphicsType Photo
+	com.apple.print.preset.quality high
+	com.apple.print.preset.media-front-coating photo
+	com.apple.print.preset.output-mode color"
+*End
+*APPrinterPreset Photo_on_Gloss_Paper/Photo on Glossy Paper: "
+	*cupsPrintQuality High
+	*ColorModel RGB
+	*MediaType glossy-photo
+	com.apple.print.preset.graphicsType Photo
+	com.apple.print.preset.quality high
+	com.apple.print.preset.media-front-coating glossy
+	com.apple.print.preset.output-mode color"
+*End
+*APPrinterPreset Photo_on_Matte_Paper/Photo on Matte Paper: "
+	*cupsPrintQuality High
+	*ColorModel RGB
+	*MediaType photographic-matte
+	com.apple.print.preset.graphicsType Photo
+	com.apple.print.preset.quality high
+	com.apple.print.preset.media-front-coating matte
+	com.apple.print.preset.output-mode color"
+*End

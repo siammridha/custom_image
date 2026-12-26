@@ -9,6 +9,7 @@ cat >> "$T/etc/inittab" <<'INITTAB'
 # Wi-Fi and printing.
 ::respawn:/sbin/wyse-init run wifi
 ::respawn:/sbin/wyse-init run dhcp
+::respawn:/sbin/wyse-init run light
 ::respawn:/sbin/wyse-init run cupsd
 ::respawn:/sbin/wyse-init run avahi
 INITTAB
@@ -68,7 +69,7 @@ keep() {
 	for f; do [ -e "$d/$f" ] || { echo "missing: $d/$f"; exit 1; }; done
 }
 keep usr/lib/cups filter backend daemon
-keep usr/lib/cups/filter commandtoepson imagetopdf pdftopdf pdftoraster \
+keep usr/lib/cups/filter commandtoepson gziptoany imagetopdf pdftopdf pdftoraster \
 	rastertogutenprint.5.3 rastertopdf texttopdf
 keep usr/lib/cups/backend usb
 keep usr/lib/cups/daemon cups-exec

@@ -236,7 +236,7 @@
 
 *OpenUI *StpiShrinkOutput/Shrink Page If Necessary to Fit Borders: PickOne
 *OrderDependency: 10 AnySetup *StpiShrinkOutput
-*DefaultStpiShrinkOutput: Shrink
+*DefaultStpiShrinkOutput: Crop
 *StpDefaultStpiShrinkOutput: Shrink
 *StpiShrinkOutput Shrink/Shrink (print the whole page): ""
 *StpiShrinkOutput Crop/Crop (preserve dimensions): ""
