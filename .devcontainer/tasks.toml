@@ -1,0 +1,12 @@
+[tasks.claude]
+cmd  = "claude"
+icon = "sparkle"
+
+[tasks.release-raptor]
+cmd  = "scripts/release-raptor.sh"
+icon = "server"
+host = true
+
+[tasks.deploy]
+cmd  = "ls /home/vscode/wyse-build/images; printf 'Host name: '; read h; scripts/deploy.sh \"$h\""
+icon = "server"
