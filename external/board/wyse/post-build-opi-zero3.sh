@@ -15,10 +15,13 @@ cat >> "$T/etc/inittab" <<'INITTAB'
 INITTAB
 
 # Development builds: the whole boot is logged on the SD card. No reboot after
-# a driver crash (oops), so that it gets into the log.
-rm -f "$T/sbin/bootlog"
+# a driver crash (oops), so that it gets into the log. printer-log writes once a
+# minute if the printer is on USB.
+rm -f "$T/sbin/bootlog" "$T/sbin/printer-log"
 if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
 	install -m 755 "$B/bootlog-opi-zero3" "$T/sbin/bootlog"
+	install -m 755 "$B/printer-log-opi-zero3" "$T/sbin/printer-log"
+	echo '::respawn:/sbin/printer-log' >> "$T/etc/inittab"
 	sed -i 's|^::sysinit:/sbin/wyse-init boot$|null::sysinit:/sbin/bootlog\n&|' "$T/etc/inittab"
 	sed -i 's/ oops=panic softlockup_panic=1//' "$T/boot/grub.cfg"
 fi

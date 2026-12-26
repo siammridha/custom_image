@@ -1,0 +1,41 @@
+#!/bin/sh
+# Development builds of the Orange Pi only: checks once a minute if the L130 is
+# on USB and writes it to the SD card, to find out when it disconnects. Started
+# by inittab. One line per check, in /data/log/printer-status.log:
+#   <date> <time> UTC, up <seconds since the Pi started>, connected (USB device <n>)
+#   <date> <time> UTC, up <seconds since the Pi started>, NOT CONNECTED
+# "CHANGED" at the end: not the same as one minute before. The device number
+# goes up when the printer was away for less than a minute.
+# The time is wrong (1970) after a power cut until ntpd has set it.
+# At 1 MB (about 10 days) printer-status.log becomes printer-status.log.0.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+F=/data/log/printer-status.log
+
+# The image has no date command: day number to year, month, day.
+now() {
+	s=$((EPOCHSECONDS % 86400)); z=$((EPOCHSECONDS / 86400 + 719468))
+	e=$((z % 146097)); y=$(((e - e / 1460 + e / 36524 - e / 146096) / 365))
+	d=$((e - (365 * y + y / 4 - y / 100))); m=$(((5 * d + 2) / 153))
+	D=$((d - (153 * m + 2) / 5 + 1)); M=$((m < 10 ? m + 3 : m - 9))
+	Y=$((y + z / 146097 * 400 + (M <= 2)))
+	NOW=$(printf '%04d-%02d-%02d %02d:%02d:%02d' $Y $M $D $((s / 3600)) $((s / 60 % 60)) $((s % 60)))
+}
+
+OLD=
+while :; do
+	NEW="NOT CONNECTED"
+	for d in /sys/bus/usb/devices/*; do
+		[ -f "$d/idVendor" ] || continue
+		# 04b8 is Epson, 007c the L130.
+		{ read -r v < "$d/idVendor" && read -r p < "$d/idProduct" &&
+			read -r n < "$d/devnum"; } 2>/dev/null || continue
+		[ "$v:$p" != 04b8:007c ] || NEW="connected (USB device $n)"
+	done
+	C=; [ -z "$OLD" ] || [ "$OLD" = "$NEW" ] || C=" CHANGED"
+	OLD=$NEW
+	now; read -r U _ < /proc/uptime
+	echo "$NOW UTC, up ${U%.*}, $NEW$C" >> $F
+	[ "$(wc -c < $F)" -lt 1048576 ] || mv $F $F.0
+	sync
+	sleep 60
+done
