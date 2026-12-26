@@ -175,7 +175,7 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 
 Print server for one Epson L130 on USB: CUPS, Avahi, NetBird, Tailscale, SSH,
 updates. Runs and prints on the real Pi. Printer use, colors and sizes:
-`docs/printer-l130.md`.
+`epson-l130/README.md`.
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
   apps), Wi-Fi (`wifi_*` in `config/network`; WPA2). The LAN port is
   temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
@@ -196,12 +196,13 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
 - wyse-init runs `wifi`, `dhcp`, `light` (green light: blinks until Wi-Fi is
   connected, then on), `cupsd` and `avahi` as services; cupsd and
   Avahi are in the cgroup `apps`. Print jobs are in `/data/cups`.
-- The printer is announced by a fixed file (`printer/printer.service`), not by
-  cupsd. When the formats or the PPD change, change it too.
+- The printer is announced by a fixed file
+  (`external/board/wyse/printer/printer.service`), not by cupsd. When
+  the formats or the PPD change, change it too.
 - Prints PDF, URF (iPhone), PWG (Android), PNG, JPEG and text; no
   PostScript. No admin web page. The L130 has no borderless printing.
-- `printer/l130-mac.ppd` is the settings file for the Mac, installed there by
-  hand. It is not in the image.
+- `epson-l130/`: the settings file for the Mac (`L130.ppd`, not in the
+  image), a script that adds the printer to a Mac, and a test page.
 - Install: write `disk.img.gz` to the SD card (`config/README`);
   `scripts/install.sh` refuses this model. Later: `scripts/deploy.sh`.
 - The build host is arm64 too: the image's programs run in a `sudo chroot`

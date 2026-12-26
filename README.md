@@ -4,6 +4,9 @@ A small Linux image for Dell Wyse 3040 and 5020 thin clients, built with
 Buildroot. Headless. NetBird and Tailscale are built in, so remote devices
 stay reachable.
 
+It also builds a print server: an Orange Pi Zero 3 with an Epson L130. How to
+use it, the Mac files and all notes: [`epson-l130/`](epson-l130/README.md).
+
 ## Build
 
 Clone with `git clone --recursive` (Buildroot is a submodule; the build also
