@@ -19,6 +19,7 @@ use crate::{config, net, sys};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, TcpListener};
+use std::os::fd::FromRawFd;
 use std::os::raw::{c_int, c_ulong};
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::net::UnixDatagram;
@@ -37,8 +38,7 @@ pub const SETUP_IP: Ipv4Addr = Ipv4Addr::new(192, 168, 4, 1);
 
 /// There from the start of the setup network until Wi-Fi is connected again.
 /// Holds the uptime at which the page was last used (guard.rs: no reboot
-/// while someone uses it). While it is there, the print server leaves port
-/// 80 to the page and the light blinks (service.rs).
+/// while someone uses it). While it is there, both lights blink (service.rs).
 pub const SETUP: &str = "/run/wifi-setup";
 
 /// Where the print server gets the "Network" page.
@@ -71,16 +71,15 @@ pub fn main() -> ! {
     let device = Arc::new(Page::for_device(!key.is_empty()));
     portal::serve_device(&device);
     // Left over from a run that ended in setup.
-    let mut web_off = fs::remove_file(SETUP).is_ok();
+    let _ = fs::remove_file(SETUP);
     let mut wlan = Wlan::start(known_conf());
     loop {
         if known() || key.is_empty() {
-            stay_connected(&mut wlan, &device, &key, &mut web_off);
+            stay_connected(&mut wlan, &device, &key);
         }
         sys::log(&format!("no Wi-Fi: starting the setup network {SETUP_SSID}"));
         sys::put(SETUP, "0");
-        web_off = true;
-        setup(&mut wlan, &page, &key);
+        setup(&mut wlan, &page, &device, &key);
     }
 }
 
@@ -95,9 +94,8 @@ fn known() -> bool {
 
 /// Keep the Wi-Fi running. Returns when the known network doesn't work, or
 /// after "Reset Wi-Fi".
-fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str, web_off: &mut bool) {
+fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str) {
     let mut attempt = Attempt::new();
-    page.reset(); // from before a setup
     loop {
         if wlan.check() {
             attempt = Attempt::new();
@@ -128,11 +126,6 @@ fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str, web_off: &mut bool) {
             attempt.reset();
             if fs::remove_file(SETUP).is_ok() {
                 sys::log("Wi-Fi connected: setup network off");
-            }
-            // The print server gets port 80 back.
-            if *web_off && no_jobs() {
-                sys::kill_name("l130-app", sys::SIGTERM);
-                *web_off = false;
             }
         } else if let Some(e) = failed.filter(|_| !key.is_empty()) {
             sys::log(&format!("known network: {e}"));
@@ -186,9 +179,10 @@ impl Attempt {
 }
 
 /// The setup network with its page, until the device is connected to a chosen
-/// network.
-fn setup(wlan: &mut Wlan, page: &Arc<Page>, key: &str) {
+/// network. The printer's "Network" page (LAN port, VPNs) works too.
+fn setup(wlan: &mut Wlan, page: &Arc<Page>, device: &Page, key: &str) {
     page.reset();
+    device.reset();
     wlan.setup_on(key);
     list_networks(page);
     let done = AtomicBool::new(false);
@@ -205,36 +199,66 @@ fn setup(wlan: &mut Wlan, page: &Arc<Page>, key: &str) {
                     }
                 } else if last_try.is_none_or(|t| t.elapsed() > Duration::from_secs(1)) {
                     last_try = Some(Instant::now());
-                    listener = TcpListener::bind((SETUP_IP, 80)).ok().filter(|l| l.set_nonblocking(true).is_ok());
-                    // The print server has port 80. Started again, it leaves
-                    // it free (service.rs). Not during a job.
-                    if listener.is_none() && no_jobs() {
-                        sys::kill_name("l130-app", sys::SIGTERM);
-                    }
+                    listener = listen(SETUP_IP, 80).ok().filter(|l| l.set_nonblocking(true).is_ok());
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
         });
         loop {
-            let Some(choice) = page.take_choice() else {
+            device.take_forget(); // nothing to reset
+            if device.take_scan() {
+                list_networks(device);
+            }
+            let from = [page, device].into_iter().find_map(|p| Some((p, p.take_choice()?)));
+            let Some((from, choice)) = from else {
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
             };
             let result = try_network(wlan, &choice, false);
             if result.is_ok() {
-                page.set_result(Ok(()));
+                from.set_result(Ok(()));
                 let start = Instant::now();
-                while start.elapsed() < SHOW_MAX && !page.success_seen(SHOW) {
+                while start.elapsed() < SHOW_MAX && !from.success_seen(SHOW) {
                     std::thread::sleep(Duration::from_millis(50));
                 }
                 break;
             }
-            page.set_result(result.map_err(String::from));
-            list_networks(page);
+            from.set_result(result.map_err(String::from));
+            list_networks(from);
         }
         done.store(true, Ordering::SeqCst);
     });
     wlan.setup_off();
+}
+
+/// A listener on one address. The print server has the port on all the others:
+/// both set SO_REUSEPORT, and Linux gives a connection to the one with the exact
+/// address. std can't set it before bind.
+fn listen(ip: Ipv4Addr, port: u16) -> io::Result<TcpListener> {
+    let check = |r: i32| if r < 0 { Err(io::Error::last_os_error()) } else { Ok(r) };
+    // struct sockaddr_in: family, port, address, padding.
+    let mut addr = [0u8; 16];
+    addr[..2].copy_from_slice(&2u16.to_ne_bytes()); // AF_INET
+    addr[2..4].copy_from_slice(&port.to_be_bytes());
+    addr[4..8].copy_from_slice(&ip.octets());
+    unsafe {
+        let fd = check(socket(2, 1 | 0o2000000, 0))?; // SOCK_STREAM, SOCK_CLOEXEC
+        let listener = TcpListener::from_raw_fd(fd);
+        for option in [2, 15] {
+            check(setsockopt(fd, 1, option, &1, 4))?; // SO_REUSEADDR, SO_REUSEPORT
+        }
+        check(bind(fd, addr.as_ptr(), 16))?;
+        check(c_listen(fd, 128))?;
+        Ok(listener)
+    }
+}
+
+extern "C" {
+    fn socket(domain: i32, kind: i32, protocol: i32) -> i32;
+    fn setsockopt(fd: i32, level: i32, name: i32, value: *const i32, len: u32) -> i32;
+    fn bind(fd: i32, addr: *const u8, len: u32) -> i32;
+    #[link_name = "listen"]
+    fn c_listen(fd: i32, backlog: i32) -> i32;
 }
 
 /// Connect to a network chosen on a page, and keep it if it works.
@@ -793,6 +817,23 @@ fn unescape(s: &str) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_port_for_two_pages() {
+        use std::net::TcpStream;
+        let all = listen(Ipv4Addr::UNSPECIFIED, 0).unwrap();
+        let port = all.local_addr().unwrap().port();
+        let one = listen(Ipv4Addr::new(127, 0, 0, 2), port).unwrap();
+        for l in [&all, &one] {
+            l.set_nonblocking(true).unwrap();
+        }
+        for _ in 0..20 {
+            let _a = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            assert!(all.accept().is_ok() && one.accept().is_err());
+            let _b = TcpStream::connect(("127.0.0.2", port)).unwrap();
+            assert!(one.accept().is_ok() && all.accept().is_err());
+        }
+    }
 
     #[test]
     fn scan_results() {

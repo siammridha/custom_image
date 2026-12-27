@@ -90,13 +90,8 @@ pub fn main(name: &str) {
             // also in Avahi's file.
             prio::as_app();
             let uuid = sys::read_trim("/etc/wyse/printer.uuid");
-            let mut args = vec!["serve", "631", "/data/printer", "EPSON L130 Series", &uuid];
-            // During the Wi-Fi setup, port 80 is for its page (wifi.rs).
             let network = format!("network={}", wifi::SOCKET);
-            if !Path::new(wifi::SETUP).exists() {
-                args.push("web=80");
-                args.push(&network);
-            }
+            let args = ["serve", "631", "/data/printer", "EPSON L130 Series", &uuid, "web=80", &network];
             start(0, "l130-app", &args);
         }
         #[cfg(target_arch = "aarch64")]

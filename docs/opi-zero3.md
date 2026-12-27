@@ -26,8 +26,8 @@ network `EPSON-L130-Setup`:
   password, so a newly written SD card starts with the setup network.
 - The Pi does not go back to the old Wi-Fi by itself while the setup network is
   on. Restart it to try again.
-- While the setup network is on, the printer's page is off, also over the LAN
-  cable: both use port 80.
+- The setup page is only on `192.168.4.1`. The printer's page stays on at the
+  LAN and Wi-Fi addresses, also during setup.
 - The printer's page has "Network": what the Pi is connected to, "Change
   Wi-Fi" (no setup network needed) and "Reset Wi-Fi" (forgets the Wi-Fi and
   starts the setup network).
