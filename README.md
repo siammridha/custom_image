@@ -4,13 +4,15 @@ A small Linux image for Dell Wyse 3040 and 5020 thin clients, built with
 Buildroot. Headless. NetBird and Tailscale are built in, so remote devices
 stay reachable.
 
-It also builds a print server: an Orange Pi Zero 3 with an Epson L130. How to
-use it, the Mac files and all notes: [`epson-l130/`](epson-l130/README.md).
+It also builds a print server: an Orange Pi Zero 3 with an Epson L130. The
+print program is a submodule with its own repo:
+[`epson-l130/`](epson-l130/README.md). Notes about the Pi:
+[`docs/opi-zero3.md`](docs/opi-zero3.md).
 
 ## Build
 
-Clone with `git clone --recursive` (Buildroot is a submodule; the build also
-fetches it). Open the folder in its dev container (`.devcontainer/`), then:
+Clone with `git clone --recursive` (Buildroot and the print program are submodules; the
+build also fetches them). Open the folder in its dev container (`.devcontainer/`), then:
 
     mkdir -p config/devices
     cp config/network.example config/network     # fill it in
@@ -71,10 +73,10 @@ version:
 
 To change a part's version (with its checksum):
 
-    scripts/set-version.sh <linux|netbird|tailscale|go|linux-firmware|cups|buildroot> <version>
+    scripts/set-version.sh <linux|netbird|tailscale|go|linux-firmware|buildroot> <version>
 
-Every build stops when Buildroot, Linux, linux-firmware, NetBird, Tailscale, Go,
-Rust or (print server) CUPS has a newer release. To build anyway:
+Every build stops when Buildroot, Linux, linux-firmware, NetBird, Tailscale, Go
+or Rust has a newer release. To build anyway:
 `./build.sh <host name> old`.
 
 Parts marked "Buildroot" change when Buildroot is updated. Parts marked

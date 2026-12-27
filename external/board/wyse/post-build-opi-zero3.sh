@@ -53,7 +53,7 @@ echo 'options sprdwl_ng disable_powersave=1' > "$T/etc/modprobe.d/wifi.conf"
 
 # The printer. Its UUID is made from the host name, so it is the same in every
 # image, and Macs and phones keep knowing it. The print server
-# (epson-l130/printer-app) is started by wyse-init, Avahi announces it.
+# (epson-l130) is started by wyse-init, Avahi announces it.
 U=$(printf 'wyse-printer-%s' "$H" | sha256sum | sed 's/^\(.\{8\}\)\(.\{4\}\).\(.\{3\}\).\(.\{3\}\)\(.\{12\}\).*/\1-\2-5\3-8\4-\5/')
 echo "$U" > "$T/etc/wyse/printer.uuid"
 rm -rf "$T/etc/avahi"
@@ -62,7 +62,7 @@ cp "$B/printer/avahi-daemon.conf" "$T/etc/avahi/"
 sed -e "s/@UUID@/$U/" -e "s/@HOST@/$H/" "$B/printer/printer.service" > "$T/etc/avahi/services/printer.service"
 # Linked to the image's libgutenprint and musl (Rust's default is one static
 # file; Gutenprint loads its driver files, which a static program can't).
-PA=$B/../../../epson-l130/printer-app
+PA=$B/../../../epson-l130
 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$HOST_DIR/bin/aarch64-buildroot-linux-musl-gcc \
 RUSTFLAGS="-L $STAGING_DIR/usr/lib -C target-feature=-crt-static" \
 	cargo build -q --release --target $ARCH-unknown-linux-musl \

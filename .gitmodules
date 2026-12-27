@@ -2,3 +2,6 @@
 	path = buildroot
 	url = https://gitlab.com/buildroot.org/buildroot.git
 	ignore = dirty
+[submodule "epson-l130"]
+	path = epson-l130
+	url = https://github.com/siammridha/epson-l130-printer-app.git

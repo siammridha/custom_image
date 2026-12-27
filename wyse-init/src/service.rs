@@ -96,7 +96,7 @@ pub fn main(name: &str) {
             start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-x", &host, "-i", WLAN]);
         }
         "printer" => {
-            // The print server (epson-l130/printer-app). The jobs are on /data,
+            // The print server (epson-l130). The jobs are on /data,
             // not in RAM. The number is made by post-build-opi-zero3.sh and is
             // also in Avahi's file.
             prio::as_app();

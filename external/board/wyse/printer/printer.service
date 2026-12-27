@@ -2,7 +2,7 @@
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
 <!-- The printer, for Macs, phones and Windows. _universal is for iPhones and
      iPads (AirPrint). The values are the same as the ones the print server
-     gives (epson-l130/printer-app/src/printer.rs). -->
+     gives (epson-l130/src/printer.rs). -->
 <service-group>
   <name>EPSON L130 Series</name>
   <service>

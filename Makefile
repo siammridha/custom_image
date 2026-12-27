@@ -56,6 +56,7 @@ $(firstword $(GOALS)):
 	@# Buildroot runs and taken out again when it ends (also when it fails),
 	@# so buildroot/ shows no changes between builds.
 	@test -f $(BR)/Makefile || git -C $(CURDIR) submodule update --init buildroot
+	@test -f $(CURDIR)/epson-l130/Cargo.toml || git -C $(CURDIR) submodule update --init epson-l130
 	@git -C $(BR) apply --reverse --check $(PATCH) 2>/dev/null || \
 		{ echo "Applying $(notdir $(PATCH))"; git -C $(BR) apply $(PATCH); }
 	@trap 'git -C $(BR) apply --reverse $(PATCH)' EXIT; \

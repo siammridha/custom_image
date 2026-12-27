@@ -79,7 +79,7 @@ User's rules for the image:
 - `scripts/check-updates.sh` shows which parts of the image have a newer
   release and their release notes. `scripts/set-version.sh <part> <version>`
   changes the version and checksum of linux, netbird, tailscale, go,
-  linux-firmware, cups or buildroot.
+  linux-firmware or buildroot.
 
 # Disk and boot
 
@@ -178,15 +178,19 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 
 # Orange Pi Zero 3 (model `opi-zero3`)
 
-Print server for one Epson L130 on USB: CUPS, Avahi, NetBird, Tailscale, SSH,
-updates. Runs and prints on the real Pi. Printer use, colors and sizes:
-`epson-l130/README.md`.
+Print server for one Epson L130 on USB: our print program, Avahi, NetBird, Tailscale, SSH,
+updates. Runs on the real Pi. Printer use and findings: `epson-l130/README.md`;
+lights, problems and open points: `docs/opi-zero3.md`.
+- `epson-l130/` is a git submodule (github.com/siammridha/epson-l130-printer-app):
+  the print program `l130-app` (Rust, links libgutenprint). It does IPP, the
+  queue, the printer commands, USB and the web page (port 80: nozzle check, head
+  cleaning). Change it there, push, then commit the new submodule version here.
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
   apps), Wi-Fi (`wifi_*` in `config/network`; WPA2). The LAN port is
   temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
   to take out to remove it.
 - Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`
-  (CUPS, Avahi and printer settings), `external/patches-opi-zero3/` (kernel),
+  (Avahi settings), `external/patches-opi-zero3/` (kernel),
   `external/package/uwe5622` (Wi-Fi) and `gutenprint-l130` (only the L130's
   files). `buildroot-x86.config` and `buildroot-opi-zero3.config` have each
   board's own Buildroot settings.
@@ -199,15 +203,14 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
   changing the U-Boot fragment: `make MODEL=opi-zero3 DEVICE=...
   uboot-dirclean`.
 - wyse-init runs `wifi`, `dhcp`, `light` (green light: blinks until Wi-Fi is
-  connected, then on), `cupsd` and `avahi` as services; cupsd and
-  Avahi are in the cgroup `apps`. Print jobs are in `/data/cups`.
+  connected, then on), `printer` (l130-app) and `avahi` as services; l130-app and
+  Avahi are in the cgroup `apps`. Print jobs are in `/data/printer`.
 - The printer is announced by a fixed file
-  (`external/board/wyse/printer/printer.service`), not by cupsd. When
-  the formats or the PPD change, change it too.
-- Prints PDF, URF (iPhone), PWG (Android), PNG, JPEG and text; no
-  PostScript. No admin web page. The L130 has no borderless printing.
-- `epson-l130/`: the settings file for the Mac (`L130.ppd`, not in the
-  image), a script that adds the printer to a Mac, and a test page.
+  (`external/board/wyse/printer/printer.service`), not by l130-app. When
+  the formats change, change it too. Its UUID is made from the host name
+  (`/etc/wyse/printer.uuid`); when it changes, Macs must add the printer again.
+- Takes URF (Mac, iPhone) and PWG raster (Android). The L130 has no
+  borderless printing.
 - Install: write `disk.img.gz` to the SD card (`config/README`);
   `scripts/install.sh` refuses this model. Later: `scripts/deploy.sh`.
 - The build host is arm64 too: the image's programs run in a `sudo chroot`
@@ -248,9 +251,9 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
   changes: run `make MODEL=... grub2-dirclean`.
 - Every build (development and production) stops when Buildroot, Linux,
   linux-firmware, NetBird, Tailscale, Go or Rust has a newer release, or
-  can't be checked (`scripts/check-updates.sh`); a print server build also
-  for CUPS. `old` skips the stop. Update with `scripts/set-version.sh`, test
-  a development build (on the 3040; CUPS on the Pi), then build prod.
+  can't be checked (`scripts/check-updates.sh`).
+  `old` skips the stop. Update with `scripts/set-version.sh`, test
+  a development build (on the 3040), then build prod.
 - Output is in `/home/vscode/wyse-build/output-<model>`, downloads in
   `/home/vscode/wyse-build/dl` (a container volume), not the workspace: the
   Mac file sharing corrupted a download once.
