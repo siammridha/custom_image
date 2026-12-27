@@ -254,6 +254,15 @@ fn to(path: &str) -> String {
     response("303 See Other", &format!("Location: {path}\r\n"), "")
 }
 
+/// The answer to a button (SCRIPT): the page to open next, or what is wrong.
+/// Only buttons send POST, so loading a page again never does anything.
+fn api(answer: Result<&str, &str>) -> String {
+    match answer {
+        Ok(page) => response("200 OK", "", page),
+        Err(e) => response("400 Bad Request", "", e),
+    }
+}
+
 /// The pages that only the printer's web page has. The others are the same
 /// as in setup.
 fn respond_device(page: &Page, r: &Request) -> String {
@@ -261,12 +270,13 @@ fn respond_device(page: &Page, r: &Request) -> String {
         return response("200 OK", "", &summary());
     }
     let busy = !wifi::no_jobs();
-    let wait = |what: &str| html(&network_page(page.can_reset, &format!("Wait until all jobs are printed, then {what} the Wi-Fi.")));
+    let wait = |what: &str| format!("Wait until all jobs are printed, then {what} the Wi-Fi.");
     let mut state = page.state();
     match (r.method.as_str(), r.path.as_str()) {
         (_, "/" | "/wifi" | "/reset") if matches!(state.progress, Progress::Trying(_)) => to("result"),
         ("GET", "/") => html(&network_page(page.can_reset, "")),
-        ("GET", "/wifi") | ("POST", "/") if busy => wait("change"),
+        ("GET", "/wifi") if busy => html(&network_page(page.can_reset, &wait("change"))),
+        ("POST", "/api/connect") if busy => api(Err(&wait("change"))),
         ("GET", "/wifi") => {
             state.progress = Progress::Nothing;
             if state.scanned.is_some_and(|t| t.elapsed() < FRESH) {
@@ -276,12 +286,15 @@ fn respond_device(page: &Page, r: &Request) -> String {
             html(&(back("./", "Network") + &waiting("Looking for Wi-Fi", "This takes a few seconds.", "wifi", "")))
         }
         (_, "/reset") if !page.can_reset => to("./"),
-        (_, "/reset") if busy => wait("reset"),
+        ("GET", "/reset") if busy => html(&network_page(page.can_reset, &wait("reset"))),
         ("GET", "/reset") => html(&ask_reset()),
-        ("POST", "/reset") => {
+        ("POST", "/api/reset") if matches!(state.progress, Progress::Trying(_)) => api(Ok("result")),
+        ("POST", "/api/reset") if busy => api(Err(&wait("reset"))),
+        ("POST", "/api/reset") if page.can_reset => {
             state.forget = true;
-            html(&join_setup())
+            api(Ok("forgotten"))
         }
+        ("GET", "/forgotten") => html(&join_setup()),
         _ => pages(page, &mut state, r),
     }
 }
@@ -307,23 +320,19 @@ fn pages(page: &Page, state: &mut State, r: &Request) -> String {
             Some(n) => html(&join(n, "", home)),
             None => to(home),
         },
-        ("POST", "/")
+        ("POST", "/api/connect")
             if matches!(state.progress, Progress::Trying(_))
                 || !page.device && matches!(state.progress, Progress::Connected(..)) =>
         {
-            to("result")
+            api(Ok("result"))
         }
-        ("POST", "/") => match choice(&r.body, &state.networks) {
+        ("POST", "/api/connect") => match choice(&r.body, &state.networks) {
             Ok(c) => {
                 state.progress = Progress::Trying(c.clone());
                 state.choice = Some(c);
-                to("result")
+                api(Ok("result"))
             }
-            // The same page again, with the reason.
-            Err(e) => html(&match find(&state.networks, &field(&r.body, "ssid")) {
-                Some(n) => join(n, &e, home),
-                None => hidden(&String::from_utf8_lossy(&field(&r.body, "other")), &e, home),
-            }),
+            Err(e) => api(Err(&e)),
         },
         _ => to(home),
     }
@@ -431,7 +440,8 @@ svg{flex:none;fill:#58a6ff}.dim{opacity:.25}.grey{fill:#7d8896}\
 label{display:block;margin-bottom:1.1em;color:#9aa5b1;font-size:.9em}\
 input{display:block;width:100%;margin-top:.4em;padding:.8em .9em;font-size:17px;color:#e6edf3;background:#161c26;border:1px solid #3a465a;border-radius:12px}\
 input:focus{outline:2px solid #58a6ff;border-color:#58a6ff}\
-button{width:100%;padding:.9em;font:600 17px system-ui,sans-serif;color:#fff;background:#1f6feb;border:0;border-radius:12px}button:active{background:#1a5fcc}button:disabled{background:#222b3a;color:#7d8896}::placeholder{color:#7d8896}\
+button{width:100%;padding:.9em;font:600 17px system-ui,sans-serif;color:#fff;background:#1f6feb;border:0;border-radius:12px}button:active{background:#1a5fcc}button:disabled{background:#222b3a;color:#7d8896}\
+.load::after{content:'';display:inline-block;width:1em;height:1em;margin-left:.7em;vertical-align:-.15em;border:3px solid #3a465a;border-top-color:#58a6ff;border-radius:50%;animation:s 1s linear infinite}::placeholder{color:#7d8896}\
 .error{color:#ffb4ae;background:#3a1a1d;border:1px solid #7d2f34;border-radius:12px;padding:.8em 1em}\
 .mid{text-align:center;padding-top:3.5em}.mark{width:76px;height:76px;margin:0 auto 1.4em;border-radius:50%}\
 .spin{border:6px solid #283142;border-top-color:#58a6ff;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(1turn)}}\
@@ -452,10 +462,8 @@ fn html(body: &str) -> String {
 }
 
 fn error_box(error: &str) -> String {
-    if error.is_empty() {
-        return String::new();
-    }
-    format!("<p class=error>{}</p>", escape(error))
+    let hidden = if error.is_empty() { " hidden" } else { "" };
+    format!("<p class=error{hidden}>{}</p>", escape(error))
 }
 
 /// Four bars; the ones the signal (dBm) does not reach are dim.
@@ -506,10 +514,17 @@ fn back(to: &str, name: &str) -> String {
 const PASSWORD: &str = "<label>Password<input type=text name=password placeholder=\"At least 8 characters\" \
                         pattern=\"[ -~]{8,63}\" maxlength=63 autocapitalize=off autocorrect=off autocomplete=off \
                         spellcheck=false></label>";
-/// Off until the fields can be right. In a script, so that it works without one too.
-const BUTTON: &str = "<button>Connect</button></form>\
-                      <script>{let f=document.forms[0],b=f.querySelector('button');\
-                      (f.oninput=()=>b.disabled=!f.checkValidity())()}</script>";
+const BUTTON: &str = "<button data-api=api/connect>Connect</button>";
+/// The page's button sends the fields to its address (`api`) and opens the page
+/// it gets back. It is off until the fields can be right, and during a request.
+const SCRIPT: &str = "<script>{let b=document.querySelector('button'),e=document.querySelector('.error'),\
+                      f=[...document.querySelectorAll('input')],check=()=>b.disabled=f.some(i=>!i.checkValidity());\
+                      f.forEach(i=>{i.oninput=check;i.onkeydown=k=>{if(k.key=='Enter')b.click()}});check();\
+                      b.onclick=()=>{let body=new URLSearchParams(f.map(i=>[i.name,i.value])),\
+                      load=on=>{b.classList.toggle('load',on);[b,...f].forEach(x=>x.disabled=on)};e.hidden=true;load(true);\
+                      fetch(b.dataset.api,{method:'POST',body,signal:AbortSignal.timeout(10000)})\
+                      .then(async r=>{let t=await r.text();if(!r.ok)throw t;location.replace(t)})\
+                      .catch(t=>{e.textContent=typeof t=='string'?t:'The printer did not answer. Try again.';e.hidden=false;load(false);check()})}}</script>";
 
 /// Second page: the password of the chosen network.
 fn join(n: &Network, error: &str, home: &str) -> String {
@@ -519,7 +534,7 @@ fn join(n: &Network, error: &str, home: &str) -> String {
         ("Type the password of this Wi-Fi.", PASSWORD.replace("<input", "<input required"))
     };
     format!(
-        "{}<h1>{}</h1><p>{text}<br>Security: <b>{}</b></p>{}<form method=post action=./><input type=hidden name=ssid value={}>{password}{BUTTON}",
+        "{}<h1>{}</h1><p>{text}<br>Security: <b>{}</b></p>{}<input type=hidden name=ssid value={}>{password}{BUTTON}{SCRIPT}",
         back(home, "All networks"),
         escape(&String::from_utf8_lossy(&n.ssid)),
         n.kind,
@@ -532,9 +547,9 @@ fn join(n: &Network, error: &str, home: &str) -> String {
 fn hidden(name: &str, error: &str, home: &str) -> String {
     format!(
         "{}<h1>Hidden network</h1><p>Type its name exactly. No password? Leave that empty.</p>{}\
-         <form method=post action=./><label>Network name\
+         <label>Network name\
          <input type=text name=other required placeholder=\"Name of the Wi-Fi\" maxlength=32 value=\"{}\" autocapitalize=off autocorrect=off autocomplete=off></label>\
-         {PASSWORD}{BUTTON}",
+         {PASSWORD}{BUTTON}{SCRIPT}",
         back(home, "All networks"),
         error_box(error),
         escape(name)
@@ -637,9 +652,10 @@ fn network_page(can_reset: bool, note: &str) -> String {
 fn ask_reset() -> String {
     format!(
         "{}<h1>Reset Wi-Fi?</h1><p>The printer forgets <b>{}</b> and its password. You can't print over Wi-Fi until you set it up again.</p>\
-         <form method=post action=reset><button class=danger>Reset Wi-Fi</button></form><a class=go href=./>Cancel</a>",
+         {}<button class=danger data-api=api/reset>Reset Wi-Fi</button><a class=go href=./>Cancel</a>{SCRIPT}",
         back("./", "Network"),
-        wifi_name().unwrap_or("its Wi-Fi".into())
+        wifi_name().unwrap_or("its Wi-Fi".into()),
+        error_box("")
     )
 }
 
@@ -714,10 +730,11 @@ mod tests {
         assert!(ask("GET", "/join-486f6d65", "").contains("Security: <b>WPA2</b>"));
         assert!(ask("GET", "/join-00", "").contains("303 See Other"));
         assert!(ask("GET", "/hidden", "").contains("name=other"));
-        let short = ask("POST", "/", "ssid=486f6d65&password=short");
-        assert!(short.contains("<h1>Home</h1>") && short.contains("class=error"));
+        assert!(ask("GET", "/join-486f6d65", "").contains("class=error hidden"));
+        let short = ask("POST", "/api/connect", "ssid=486f6d65&password=short");
+        assert!(short.starts_with("HTTP/1.1 400") && short.ends_with("letters, digits or signs."));
         assert!(page.take_choice().is_none());
-        assert!(ask("POST", "/", "ssid=486f6d65&password=12345678").contains("Location: result\r\n"));
+        assert!(ask("POST", "/api/connect", "ssid=486f6d65&password=12345678").ends_with("\r\n\r\nresult"));
         assert_eq!(page.take_choice().map(|c| c.password), Some("12345678".to_string()));
         assert!(ask("GET", "/result", "").contains("Connecting to Home"));
         assert!(ask("GET", "/", "").contains("Location: result\r\n"));
@@ -725,7 +742,7 @@ mod tests {
         let f = ask("GET", "/result", "");
         assert!(f.contains("<h1>Home</h1>") && f.contains("Not connected: wrong password") && !f.contains("id=waiting"));
         assert!(ask("GET", "/", "").contains("Choose the Wi-Fi"));
-        ask("POST", "/", "ssid=486f6d65&password=12345678");
+        ask("POST", "/api/connect", "ssid=486f6d65&password=12345678");
         page.set_result(Ok(()));
         assert!(!page.success_seen(Duration::ZERO));
         assert!(ask("GET", "/result", "").contains("Connected"));
@@ -746,19 +763,25 @@ mod tests {
         assert!(ask("GET", "/wifi", "").contains("<h1>Change Wi-Fi</h1>") && !page.take_scan());
         assert!(list(&some(), Some(b"Home")).contains("Home<small>Connected now"));
         assert!(ask("GET", "/join-486f6d65", "").contains("href=\"wifi\""));
-        assert!(ask("POST", "/", "ssid=486f6d65&password=12345678").contains("Location: result\r\n"));
+        assert!(ask("POST", "/api/connect", "ssid=486f6d65&password=12345678").ends_with("\r\n\r\nresult"));
         assert!(ask("GET", "/", "").contains("Location: result\r\n"));
         assert!(ask("GET", "/result", "").contains("Now join Home"));
         page.set_result(Err("wrong password".into()));
         assert!(ask("GET", "/result", "").contains("Not connected: wrong password"));
-        ask("POST", "/", "ssid=486f6d65&password=12345678");
+        ask("POST", "/api/connect", "ssid=486f6d65&password=12345678");
         page.set_result(Ok(()));
         assert!(ask("GET", "/result", "").contains("Printer page"));
         // Not stuck at "Connected", and a new search.
         assert!(ask("GET", "/wifi", "").contains("id=waiting"));
-        assert!(ask("GET", "/reset", "").contains("Reset Wi-Fi?") && !page.take_forget());
-        assert!(ask("POST", "/reset", "").contains("EPSON-L130-Setup") && page.take_forget());
-        assert!(respond_device(&Page::for_device(false), &Request { method: "POST".into(), path: "/reset".into(), host: String::new(), body: vec![] }).contains("303"));
+        assert!(ask("GET", "/reset", "").contains("Reset Wi-Fi?"));
+        assert!(ask("GET", "/forgotten", "").contains("EPSON-L130-Setup"));
+        // Loading a page does nothing, and neither does a form.
+        assert!(ask("GET", "/api/reset", "").contains("303") && ask("POST", "/reset", "").contains("303"));
+        assert!(!page.take_forget());
+        assert!(ask("POST", "/api/reset", "").ends_with("forgotten") && page.take_forget());
+        let fixed = Page::for_device(false);
+        respond_device(&fixed, &Request { method: "POST".into(), path: "/api/reset".into(), host: String::new(), body: vec![] });
+        assert!(!fixed.take_forget());
     }
 
     #[test]
