@@ -186,7 +186,7 @@ lights, problems and open points: `docs/opi-zero3.md`.
   queue, the printer commands, USB and the web page (port 80: nozzle check, head
   cleaning). Change it there, push, then commit the new submodule version here.
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
-  apps), Wi-Fi (`wifi_*` in `config/network`; WPA2). The LAN port is
+  apps), Wi-Fi (`wifi_*` in its device file; WPA2). The LAN port is
   temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
   to take out to remove it.
 - Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`

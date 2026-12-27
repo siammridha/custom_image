@@ -13,8 +13,3 @@ update_url       = http://172.22.0.10:8088
 # The update server's web page and API on the local network, used by
 # scripts/publish.sh (login in config/raptor)
 update_admin_url = https://raptor.example.com
-
-# Wi-Fi, only for the Orange Pi (WPA2). Country: two capital letters.
-wifi_name     =
-wifi_password =
-wifi_country  =

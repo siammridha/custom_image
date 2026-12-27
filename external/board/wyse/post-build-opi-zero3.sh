@@ -1,5 +1,5 @@
 # The Orange Pi's own part of post-build.sh, which runs it (not a program):
-# Wi-Fi, the printer, and only the files these use. $T, $B, $NET, $H and get
+# Wi-Fi, the printer, and only the files these use. $T, $B, $DF, $H and get
 # come from post-build.sh.
 
 # Startup: no Alpine apps; Wi-Fi, its address, the print server and Avahi instead.
@@ -26,14 +26,14 @@ if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
 	sed -i 's/ oops=panic softlockup_panic=1//' "$T/boot/grub.cfg"
 fi
 
-# Wi-Fi: name, password and country from config/network, readable only by
-# root. The name is written in hex: it can have any character.
-SSID=$(get "$NET" wifi_name); PSK=$(get "$NET" wifi_password); CC=$(get "$NET" wifi_country)
+# Wi-Fi: name, password and country from the device file, readable only
+# by root. The name is written in hex: it can have any character.
+SSID=$(get "$DF" wifi_name); PSK=$(get "$DF" wifi_password); CC=$(get "$DF" wifi_country)
 if [ -n "$SSID" ]; then
-	[ ${#PSK} -ge 8 ] && [ ${#PSK} -le 63 ] || { echo "$NET: wifi_password must have 8 to 63 characters"; exit 1; }
-	echo "$CC" | grep -qE '^[A-Z][A-Z]$' || { echo "$NET: wifi_country must be two capital letters, like US"; exit 1; }
+	[ ${#PSK} -ge 8 ] && [ ${#PSK} -le 63 ] || { echo "$DF: wifi_password must have 8 to 63 characters"; exit 1; }
+	echo "$CC" | grep -qE '^[A-Z][A-Z]$' || { echo "$DF: wifi_country must be two capital letters, like US"; exit 1; }
 else
-	echo "Warning: no wifi_name in $NET: the device will not connect to anything"
+	echo "Warning: no wifi_name in $DF: the device will not connect to anything"
 fi
 rm -f "$T/etc/wpa_supplicant.conf"
 (umask 077; {

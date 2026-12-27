@@ -13,6 +13,8 @@
 #                                 (by hand), as config/tailscale/<name>: the
 #                                 device keeps its Tailscale login. Empty: no
 #                                 login yet
+#   wifi_name, wifi_password      Wi-Fi (WPA2), only for opi-zero3
+#   wifi_country = US             two capital letters
 #
 #   scripts/device-keys.sh <file>            check it, add missing keys
 #   scripts/device-keys.sh <file> <target>   also write the keys into the
@@ -40,6 +42,8 @@ die() { echo "$F: $*" >&2; exit 1; }
 . "$(dirname "$0")/config.sh"
 
 NAMES="model host address ssh_key netbird update_token tailscale_state"
+# Only the Orange Pi has Wi-Fi.
+[ "$(get "$F" model)" != opi-zero3 ] || NAMES="$NAMES wifi_name wifi_password wifi_country"
 BAD=$(grep -vE '^[ \t]*(#|$)' "$F" | tr -d '\r' |
 	grep -vE "^[ \t]*($(echo $NAMES | tr ' ' '|'))[ \t]*=" || true)
 [ -z "$BAD" ] || die "unknown line: $(echo "$BAD" | head -n 1) (names: $NAMES)"

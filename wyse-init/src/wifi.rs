@@ -4,8 +4,12 @@
 //! balena's wifi-connect does. wlan0 keeps working next to it: the page stays
 //! open while the device tries the chosen network, and says if it worked.
 //!   - known networks: the one chosen on the page (/data/wifi.conf), then the
-//!     image's (/etc/wpa_supplicant.conf, from config/network). In setup they
+//!     image's (/etc/wpa_supplicant.conf, from its device file). In setup they
 //!     are not tried; a restart of the device does that.
+//!   - setup also starts when the Wi-Fi is lost, and after "Reset Wi-Fi"
+//!   - the printer's web page has a "Network" page (portal.rs), which comes
+//!     from here through a socket. Its "Change Wi-Fi" needs no setup network:
+//!     the device tries the new one and goes back to the old one if it fails
 //!   - the password of the device's own network is in the image
 //!     (/etc/wyse/wifi-setup.key); without it there is no setup network
 //! When the Wi-Fi chip restarts by itself, its driver makes a new wlan0: the
@@ -37,9 +41,15 @@ pub const SETUP_IP: Ipv4Addr = Ipv4Addr::new(192, 168, 4, 1);
 /// 80 to the page and the light blinks (service.rs).
 pub const SETUP: &str = "/run/wifi-setup";
 
+/// Where the print server gets the "Network" page.
+pub const SOCKET: &str = "/run/network-page";
+
 const IMAGE_CONF: &str = "/etc/wpa_supplicant.conf";
 const SAVED_CONF: &str = "/data/wifi.conf";
 const KEY: &str = "/etc/wyse/wifi-setup.key";
+/// In SAVED_CONF after "Reset Wi-Fi": the image's network is not used either,
+/// until someone chooses a new one.
+const FORGOTTEN: &str = "# Reset Wi-Fi\n";
 const CONF: &str = "/run/wifi.conf";
 const AP_CONF: &str = "/run/wifi-ap.conf";
 const CTRL: &str = "/run/wpa";
@@ -61,12 +71,14 @@ pub fn main() -> ! {
     sys::nice(-10);
     let key = sys::read_trim(KEY);
     let page = Arc::new(Page::default());
+    let device = Arc::new(Page::for_device(!key.is_empty()));
+    portal::serve_device(&device);
     // Left over from a run that ended in setup.
     let mut web_off = fs::remove_file(SETUP).is_ok();
     let mut wlan = Wlan::start(known_conf());
     loop {
         if known() || key.is_empty() {
-            stay_connected(&mut wlan, &key, &mut web_off);
+            stay_connected(&mut wlan, &device, &key, &mut web_off);
         }
         sys::log(&format!("no Wi-Fi: starting the setup network {SETUP_SSID}"));
         sys::put(SETUP, "0");
@@ -76,6 +88,9 @@ pub fn main() -> ! {
 }
 
 fn known_conf() -> String {
+    if fs::read_to_string(SAVED_CONF).is_ok_and(|c| c == FORGOTTEN) {
+        return country();
+    }
     [IMAGE_CONF, SAVED_CONF].iter().map(|f| fs::read_to_string(f).unwrap_or_default()).collect()
 }
 
@@ -83,14 +98,37 @@ fn known() -> bool {
     known_conf().contains("network={")
 }
 
-/// Keep the Wi-Fi running. Returns when the known networks don't work.
-fn stay_connected(wlan: &mut Wlan, key: &str, web_off: &mut bool) {
+/// Keep the Wi-Fi running. Returns when the known networks don't work, or
+/// after "Reset Wi-Fi".
+fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str, web_off: &mut bool) {
     let mut attempt = Attempt::new();
+    page.reset(); // from before a setup
     loop {
         if wlan.check() {
             attempt = Attempt::new();
         }
         let failed = attempt.failed();
+        if page.take_forget() {
+            sys::log("\"Reset Wi-Fi\" pressed on the printer's page");
+            match save(FORGOTTEN) {
+                Ok(()) => {
+                    sys::sleep(1); // the browser gets its answer first
+                    return;
+                }
+                Err(e) => sys::log(&format!("{SAVED_CONF}: {e}")),
+            }
+        }
+        if page.take_scan() {
+            list_networks(page);
+        }
+        if let Some(choice) = page.take_choice() {
+            sys::sleep(1); // the browser gets its answer first
+            let result = try_network(wlan, &choice, true);
+            page.set_result(result.map_err(String::from));
+            wlan.conf = known_conf();
+            attempt = Attempt::new();
+            continue;
+        }
         if connected() {
             attempt.reset();
             if fs::remove_file(SETUP).is_ok() {
@@ -187,13 +225,8 @@ fn setup(wlan: &mut Wlan, page: &Arc<Page>, key: &str) {
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
             };
-            let result = join(wlan, &choice);
-            let text = result.as_ref().map_or_else(|e| *e, |()| "connected");
-            sys::log(&format!("\"{}\", chosen on the page: {text}", choice.name()));
+            let result = try_network(wlan, &choice, false);
             if result.is_ok() {
-                if let Err(e) = save(&network(&choice)) {
-                    sys::log(&format!("{SAVED_CONF}: {e}"));
-                }
                 page.set_result(Ok(()));
                 let start = Instant::now();
                 while start.elapsed() < SHOW_MAX && !page.success_seen(SHOW) {
@@ -209,8 +242,22 @@ fn setup(wlan: &mut Wlan, page: &Arc<Page>, key: &str) {
     wlan.setup_off();
 }
 
-/// Connect to the chosen network only. The setup network stays on.
-fn join(wlan: &mut Wlan, choice: &Choice) -> Result<(), &'static str> {
+/// Connect to a network chosen on a page, and keep it if it works.
+fn try_network(wlan: &mut Wlan, choice: &Choice, go_back: bool) -> Result<(), &'static str> {
+    let result = join(wlan, choice, go_back);
+    let text = result.as_ref().map_or_else(|e| *e, |()| "connected");
+    sys::log(&format!("\"{}\", chosen on the page: {text}", choice.name()));
+    if result.is_ok() {
+        if let Err(e) = save(&network(choice)) {
+            sys::log(&format!("{SAVED_CONF}: {e}"));
+        }
+    }
+    result
+}
+
+/// Connect to the chosen network only. If it fails: back to the known
+/// networks, or (in setup, where the setup network stays on) to none.
+fn join(wlan: &mut Wlan, choice: &Choice, go_back: bool) -> Result<(), &'static str> {
     // Before it connects, so that no event is missed.
     let mut attempt = Attempt::new();
     // The network is given with commands. With RECONFIGURE, wpa_supplicant
@@ -220,6 +267,7 @@ fn join(wlan: &mut Wlan, choice: &Choice) -> Result<(), &'static str> {
     for (name, value) in fields(choice) {
         command(&wlan_ctrl(), &format!("SET_NETWORK {id} {name} {value}"));
     }
+    wlan.leave();
     command(&wlan_ctrl(), &format!("SELECT_NETWORK {id}"));
     let result = loop {
         if connected() {
@@ -229,18 +277,28 @@ fn join(wlan: &mut Wlan, choice: &Choice) -> Result<(), &'static str> {
             break Err(e);
         }
     };
-    if result.is_err() {
-        wlan.disconnect();
+    match result {
+        Ok(()) => forget_others(id),
+        Err(_) if go_back => wlan.go_back(id),
+        Err(_) => wlan.disconnect(),
     }
     result
 }
 
-fn list_networks(page: &Page) {
-    match scan() {
-        Ok(list) if !list.is_empty() => page.set_networks(list),
-        Ok(_) => {}
-        Err(e) => sys::log(&format!("scan: {e}")),
+/// wpa_supplicant keeps only this network, so that it can't go to an older one.
+fn forget_others(id: &str) {
+    let list = Ctrl::open(&wlan_ctrl()).and_then(|c| c.request("LIST_NETWORKS")).unwrap_or_default();
+    for other in list.lines().skip(1).filter_map(|l| l.split('\t').next()).filter(|o| *o != id) {
+        command(&wlan_ctrl(), &format!("REMOVE_NETWORK {other}"));
     }
+}
+
+fn list_networks(page: &Page) {
+    let list = scan().unwrap_or_else(|e| {
+        sys::log(&format!("scan: {e}"));
+        Vec::new()
+    });
+    page.set_networks(list);
 }
 
 /// The networks in range, strongest first.
@@ -257,22 +315,50 @@ fn scan() -> io::Result<Vec<Network>> {
     Ok(networks(&ctrl.request("SCAN_RESULTS")?))
 }
 
+/// One line of a reply that has "name=value" lines.
+fn value(cmd: &str, name: &str) -> Option<String> {
+    let reply = Ctrl::open(&wlan_ctrl()).and_then(|c| c.request(cmd)).ok()?;
+    reply.lines().find_map(|l| Some(l.strip_prefix(name)?.strip_prefix('=')?.to_string()))
+}
+
+/// The name of the network wlan0 is on.
+pub fn current() -> Option<Vec<u8>> {
+    if !connected() {
+        return None;
+    }
+    value("STATUS", "ssid").map(|s| unescape(&s))
+}
+
+/// In dBm.
+pub fn signal() -> Option<i32> {
+    value("SIGNAL_POLL", "RSSI")?.parse().ok()
+}
+
+/// The signal as 1 to 4 bars.
+pub fn bars(dbm: i32) -> usize {
+    1 + [-75, -67, -55].iter().filter(|&&s| dbm >= s).count()
+}
+
 /// Empty: there is no such interface.
 fn operstate(name: &str) -> String {
     sys::read_trim(&format!("/sys/class/net/{name}/operstate"))
 }
 
-fn connected() -> bool {
+pub fn connected() -> bool {
     operstate(WLAN) == "up"
 }
 
-/// wlan0 has a route (/proc/net/route): it got an address.
-fn has_address(routes: &str) -> bool {
+/// wlan0 has a route: it got an address.
+pub fn has_address() -> bool {
+    has_route(&fs::read_to_string("/proc/net/route").unwrap_or_default())
+}
+
+fn has_route(routes: &str) -> bool {
     routes.lines().any(|l| l.split_whitespace().next() == Some(WLAN))
 }
 
 /// Nothing to print: the print server's folder has only its job counter.
-fn no_jobs() -> bool {
+pub fn no_jobs() -> bool {
     fs::read_dir(JOBS).map_or(true, |d| d.flatten().all(|f| f.file_name() == "last-id"))
 }
 
@@ -468,7 +554,7 @@ impl Wlan {
     fn get_address(&mut self) -> Result<(), &'static str> {
         self.start_dhcp();
         let start = Instant::now();
-        while !has_address(&fs::read_to_string("/proc/net/route").unwrap_or_default()) {
+        while !has_address() {
             if start.elapsed() > LEASE {
                 return Err("connected, but the router gave no address");
             }
@@ -482,12 +568,28 @@ impl Wlan {
         self.stop_dhcp();
         command(&wlan_ctrl(), "REMOVE_NETWORK all");
         command(&wlan_ctrl(), "BSSID_IGNORE clear");
-        for _ in 0..30 {
-            if !connected() {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(100));
+        wait_disconnected();
+    }
+
+    /// wlan0 leaves its network but keeps the list. Without this, operstate
+    /// could still be "up" from the old network when the new one is tried.
+    fn leave(&mut self) {
+        if connected() {
+            self.stop_dhcp();
+            command(&wlan_ctrl(), "DISCONNECT");
+            wait_disconnected();
         }
+    }
+
+    /// Forget the network that did not work, and use the others again.
+    fn go_back(&mut self, id: &str) {
+        self.stop_dhcp();
+        command(&wlan_ctrl(), &format!("REMOVE_NETWORK {id}"));
+        command(&wlan_ctrl(), "BSSID_IGNORE clear");
+        wait_disconnected();
+        command(&wlan_ctrl(), "ENABLE_NETWORK all");
+        command(&wlan_ctrl(), "RECONNECT");
+        self.start_dhcp();
     }
 
     fn setup_on(&mut self, key: &str) {
@@ -532,6 +634,15 @@ impl Wlan {
         sys::sleep(2);
         self.up();
         true
+    }
+}
+
+fn wait_disconnected() {
+    for _ in 0..30 {
+        if !connected() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
@@ -607,6 +718,8 @@ pub struct Network {
     pub ssid: Vec<u8>,
     pub signal: i32,
     pub security: Security,
+    /// Its name, for people: WPA2.
+    pub kind: &'static str,
 }
 
 /// SCAN_RESULTS: a line with the column names, then "bssid, frequency,
@@ -627,12 +740,26 @@ fn networks(reply: &str) -> Vec<Network> {
         } else {
             Security::Open
         };
-        list.push(Network { ssid, signal: signal.parse().unwrap_or(-100), security });
+        list.push(Network { ssid, signal: signal.parse().unwrap_or(-100), security, kind: kind(flags) });
     }
     list.sort_by_key(|n| -n.signal);
     let mut seen = std::collections::HashSet::new();
     list.retain(|n| seen.insert(n.ssid.clone()));
     list
+}
+
+/// From flags like [WPA-PSK-TKIP][WPA2-PSK+SAE-CCMP].
+fn kind(flags: &str) -> &'static str {
+    let has = |s| flags.contains(s);
+    match (has("[WPA-"), has("[WPA2-") || has("[RSN-"), has("SAE")) {
+        (_, true, true) if has("PSK") => "WPA2/WPA3",
+        (_, _, true) => "WPA3",
+        (true, true, _) => "WPA/WPA2",
+        (_, true, _) => "WPA2",
+        (true, ..) => "WPA",
+        _ if has("WEP") => "WEP",
+        _ => "None",
+    }
 }
 
 /// printf_decode() in wpa_supplicant's src/utils/common.c.
@@ -679,17 +806,19 @@ mod tests {
             00:00:00:00:00:06\t2412\t-30\t[WPA2-PSK-CCMP][ESS]\t\\x00\\x00\n\
             00:00:00:00:00:07\t2412\t-20\t[WPA2-PSK-CCMP][ESS]\tEPSON-L130-Setup\n\
             00:00:00:00:00:08\t2412\t-60\t[WPA2-SAE-CCMP][ESS]\tNew\n";
-        let n = |ssid: &str, signal, security| Network { ssid: ssid.into(), signal, security };
+        let n = |ssid: &str, signal, security, kind| Network { ssid: ssid.into(), signal, security, kind };
         assert_eq!(
             networks(r),
             [
-                n("Home", -40, Security::Password),
-                n("Café \"1\"", -50, Security::Open),
-                n("Office", -55, Security::Unsupported),
-                n("New", -60, Security::Unsupported),
+                n("Home", -40, Security::Password, "WPA2/WPA3"),
+                n("Café \"1\"", -50, Security::Open, "None"),
+                n("Office", -55, Security::Unsupported, "WPA2"),
+                n("New", -60, Security::Unsupported, "WPA3"),
             ]
         );
         assert_eq!(networks("FAIL"), []);
+        assert_eq!(kind("[WPA-PSK-TKIP][WPA2-PSK-CCMP][ESS]"), "WPA/WPA2");
+        assert_eq!(kind("[WPA-PSK-TKIP][ESS]"), "WPA");
     }
 
     #[test]
@@ -704,7 +833,7 @@ mod tests {
 
     #[test]
     fn address() {
-        assert!(has_address("Iface\tDestination\nwlan0\t0001A8C0\t0\n"));
-        assert!(!has_address("Iface\tDestination\neth0\t0001A8C0\t0\n"));
+        assert!(has_route("Iface\tDestination\nwlan0\t0001A8C0\t0\n"));
+        assert!(!has_route("Iface\tDestination\neth0\t0001A8C0\t0\n"));
     }
 }

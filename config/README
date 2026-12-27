@@ -27,6 +27,9 @@ A device file: "name = value" lines, # starts a comment line.
                               Machines page, then copy
                               /var/lib/tailscale/tailscaled.state to
                               tailscale/<name> and write <name> here
+  wifi_name =                 only for opi-zero3: its Wi-Fi (WPA2)
+  wifi_password =
+  wifi_country = US           two capital letters
 
 The build adds the device's keys at the end (ssh_key, netbird,
 update_token: its login to the update server;
@@ -49,8 +52,8 @@ In the container:
 
 Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
 
-  1. Fill in wifi_name, wifi_password and wifi_country in network. For now
-     the LAN port works too (temporary, until the Pi is tested).
+  1. Fill in wifi_name, wifi_password and wifi_country in its device file. For
+     now the LAN port works too (temporary, until the Pi is tested).
   2. Build it: ./build.sh <host>
   3. Copy the image to a folder the Mac sees (backups/ is git-ignored):
        cp /home/vscode/wyse-build/images/<host>/disk.img.gz backups/

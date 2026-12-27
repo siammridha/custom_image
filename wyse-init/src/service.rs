@@ -8,7 +8,7 @@
 use crate::alpine;
 use crate::{config, dhcp, guard, prio, sys, update};
 #[cfg(target_arch = "aarch64")]
-use crate::wifi::{self, WLAN};
+use crate::wifi;
 use std::fs;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -92,8 +92,10 @@ pub fn main(name: &str) {
             let uuid = sys::read_trim("/etc/wyse/printer.uuid");
             let mut args = vec!["serve", "631", "/data/printer", "EPSON L130 Series", &uuid];
             // During the Wi-Fi setup, port 80 is for its page (wifi.rs).
+            let network = format!("network={}", wifi::SOCKET);
             if !Path::new(wifi::SETUP).exists() {
                 args.push("web=80");
+                args.push(&network);
             }
             start(0, "l130-app", &args);
         }
@@ -117,25 +119,36 @@ pub fn main(name: &str) {
     }
 }
 
-/// The Orange Pi's green light: blinks until Wi-Fi is connected, then stays
-/// on. The device's own setup network does not count. The kernel starts the
-/// blinking (0004-orangepi-zero3-light.patch).
+/// The Orange Pi's lights show its Wi-Fi, like the two lights of a LAN port:
+///   - red blinks: not connected
+///   - both blink: the setup network is on
+///   - red off, green on: connected; green flickers when data moves
+///
+/// Until this starts, the kernel blinks red (0004-orangepi-zero3-light.patch).
 #[cfg(target_arch = "aarch64")]
 fn light() -> ! {
-    const LED: &str = "/sys/class/leds/green:status";
-    if !Path::new(LED).exists() {
+    const RED: &str = "/sys/class/leds/red:power";
+    const GREEN: &str = "/sys/class/leds/green:status";
+    if !Path::new(RED).exists() {
         sys::idle();
     }
+    // "timer" blinks, "none" is off, "netdev" follows an interface
+    // (drivers/leds/trigger/ledtrig-netdev.c).
+    let set = |led: &str, mode: &str| sys::put(&format!("{led}/trigger"), mode);
     let mut last = None;
     loop {
-        let up = sys::read_trim(&format!("/sys/class/net/{WLAN}/operstate")) == "up"
-            && !Path::new(wifi::SETUP).exists();
-        if last != Some(up) {
-            sys::put(&format!("{LED}/trigger"), if up { "none" } else { "timer" });
+        let setup = Path::new(wifi::SETUP).exists();
+        let up = !setup && wifi::connected() && wifi::has_address();
+        if last != Some((setup, up)) {
+            set(RED, if up { "none" } else { "timer" });
+            set(GREEN, if setup { "timer" } else if up { "netdev" } else { "none" });
             if up {
-                sys::put(&format!("{LED}/brightness"), "1");
+                sys::put(&format!("{GREEN}/device_name"), wifi::WLAN);
+                for on in ["link", "rx", "tx"] {
+                    sys::put(&format!("{GREEN}/{on}"), "1");
+                }
             }
-            last = Some(up);
+            last = Some((setup, up));
         }
         sys::sleep(2);
     }
