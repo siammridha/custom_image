@@ -51,11 +51,11 @@ Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
      (temporary, until the Pi is tested).
   2. Build it: ./build.sh <host>
   3. Copy the image to a folder the Mac sees (backups/ is git-ignored):
-       cp /home/vscode/wyse-build/images/<host>/disk.img.gz backups/
+       cp /home/vscode/wyse-build/output-opi-zero3/images/disk.img backups/
   4. On the Mac, write it to the SD card with balenaEtcher, or find the card
      with "diskutil list" and run (N = the card's number; this erases it):
        diskutil unmountDisk /dev/diskN
-       gunzip -c backups/disk.img.gz | sudo dd of=/dev/rdiskN bs=4m
+       sudo dd if=backups/disk.img of=/dev/rdiskN bs=4m
   5. Put the card in the Pi, connect the printer by USB, turn both on.
   6. Set up its Wi-Fi with a phone (docs/opi-zero3.md). The setup network's
      password is wifi_setup_password in its device file.
