@@ -1,6 +1,5 @@
 config BR2_PACKAGE_GUTENPRINT_L130
 	bool "gutenprint-l130"
-	depends on BR2_PACKAGE_CUPS
 	help
 	  Gutenprint 5.3, the printer driver for the Epson L130.
 	  (Buildroot's own gutenprint is 5.2, which doesn't know the

@@ -2,11 +2,13 @@
 //! (respawn). When it exits, init starts it again.
 //!   - never killed when RAM runs out (oom_score_adj -1000)
 //!   - in the vpn cgroup: top priority over the apps (prio.rs)
-//! Not so for the apps, and the print server on the Orange Pi (cupsd,
+//! Not so for the apps, and the print server on the Orange Pi (printer,
 //! avahi): they are in the apps cgroup.
 #[cfg(target_arch = "x86_64")]
 use crate::alpine;
-use crate::{config, dhcp, guard, net, prio, sys, update};
+use crate::{config, dhcp, guard, prio, sys, update};
+#[cfg(target_arch = "aarch64")]
+use crate::wifi;
 use std::fs;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -17,7 +19,7 @@ pub fn main(name: &str) {
 
     // Slow down restarts if a service keeps exiting at once.
     sys::sleep(2);
-    if !matches!(name, "apps" | "cupsd" | "avahi") {
+    if !matches!(name, "apps" | "printer" | "avahi") {
         sys::put("/proc/self/oom_score_adj", "-1000");
         prio::join_vpn();
     }
@@ -78,36 +80,33 @@ pub fn main(name: &str) {
             guard::main();
         }
         "update" => update::main(),
-        // The Orange Pi (inittab lines added by post-build.sh). wlan0 is there
-        // some seconds after its driver is loaded.
-        "wifi" => {
-            wait_for(WLAN);
-            // Name and password: config/network, written by post-build.sh.
-            start(-10, "wpa_supplicant", &["-D", "nl80211", "-i", WLAN, "-c", "/etc/wpa_supplicant.conf"]);
-        }
-        "dhcp" => {
-            wait_for(WLAN);
-            if let Err(e) = net::link_up(WLAN) {
-                sys::kmsg(&format!("wyse-init: {WLAN}: {e}"));
-            }
-            // As in boot.rs, but stays in the foreground. -A 5: until Wi-Fi is
-            // connected, try again every 5 s (default 20).
-            let host = config::dhcp_host();
-            start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-x", &host, "-i", WLAN]);
-        }
-        "cupsd" => {
-            // The jobs are on /data (cups-files.conf), not in RAM. cupsd does
-            // not start without its tmp folder.
-            let _ = fs::create_dir_all("/data/cups/tmp");
+        // The Orange Pi (inittab lines added by post-build.sh).
+        #[cfg(target_arch = "aarch64")]
+        "wifi" => wifi::main(),
+        #[cfg(target_arch = "aarch64")]
+        "printer" => {
+            // The print server (epson-l130). The jobs are on /data,
+            // not in RAM. The number is made by post-build-opi-zero3.sh and is
+            // also in Avahi's file.
             prio::as_app();
-            start(0, "cupsd", &["-f"]);
+            let uuid = sys::read_trim("/etc/wyse/printer.uuid");
+            let mut args = vec!["serve", "631", "/data/printer", "EPSON L130 Series", &uuid];
+            // During the Wi-Fi setup, port 80 is for its page (wifi.rs).
+            let network = format!("network={}", wifi::SOCKET);
+            if !Path::new(wifi::SETUP).exists() {
+                args.push("web=80");
+                args.push(&network);
+            }
+            start(0, "l130-app", &args);
         }
+        #[cfg(target_arch = "aarch64")]
         "avahi" => {
             // Announces the printer (/etc/avahi/services). It changes to the
             // user avahi by itself.
             prio::as_app();
             start(0, "avahi-daemon", &[]);
         }
+        #[cfg(target_arch = "aarch64")]
         "light" => light(),
         #[cfg(target_arch = "x86_64")]
         "apps" => {
@@ -120,34 +119,38 @@ pub fn main(name: &str) {
     }
 }
 
-/// The Orange Pi's Wi-Fi interface.
-const WLAN: &str = "wlan0";
-
-/// The Orange Pi's green light: blinks until Wi-Fi is connected, then stays
-/// on. The kernel starts the blinking (0004-orangepi-zero3-light.patch).
+/// The Orange Pi's lights show its Wi-Fi, like the two lights of a LAN port:
+///   - red blinks: not connected
+///   - both blink: the setup network is on
+///   - red off, green on: connected; green flickers when data moves
+///
+/// Until this starts, the kernel blinks red (0004-orangepi-zero3-light.patch).
+#[cfg(target_arch = "aarch64")]
 fn light() -> ! {
-    const LED: &str = "/sys/class/leds/green:status";
-    if !Path::new(LED).exists() {
+    const RED: &str = "/sys/class/leds/red:power";
+    const GREEN: &str = "/sys/class/leds/green:status";
+    if !Path::new(RED).exists() {
         sys::idle();
     }
+    // "timer" blinks, "none" is off, "netdev" follows an interface
+    // (drivers/leds/trigger/ledtrig-netdev.c).
+    let set = |led: &str, mode: &str| sys::put(&format!("{led}/trigger"), mode);
     let mut last = None;
     loop {
-        let up = sys::read_trim(&format!("/sys/class/net/{WLAN}/operstate")) == "up";
-        if last != Some(up) {
-            sys::put(&format!("{LED}/trigger"), if up { "none" } else { "timer" });
+        let setup = Path::new(wifi::SETUP).exists();
+        let up = !setup && wifi::connected() && wifi::has_address();
+        if last != Some((setup, up)) {
+            set(RED, if up { "none" } else { "timer" });
+            set(GREEN, if setup { "timer" } else if up { "netdev" } else { "none" });
             if up {
-                sys::put(&format!("{LED}/brightness"), "1");
+                sys::put(&format!("{GREEN}/device_name"), wifi::WLAN);
+                for on in ["link", "rx", "tx"] {
+                    sys::put(&format!("{GREEN}/{on}"), "1");
+                }
             }
-            last = Some(up);
+            last = Some((setup, up));
         }
         sys::sleep(2);
-    }
-}
-
-/// Wait until a network interface exists.
-fn wait_for(iface: &str) {
-    while !Path::new(&format!("/sys/class/net/{iface}")).exists() {
-        sys::sleep(1);
     }
 }
 

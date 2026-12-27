@@ -17,6 +17,10 @@ const SOCK_DGRAM: c_int = 2;
 const SOCK_CLOEXEC: c_int = 0o2000000;
 const SIOCGIFFLAGS: c_ulong = 0x8913;
 const SIOCSIFFLAGS: c_ulong = 0x8914;
+#[cfg(target_arch = "aarch64")]
+const SIOCGIFADDR: c_ulong = 0x8915;
+#[cfg(target_arch = "aarch64")]
+const SIOCGIFNETMASK: c_ulong = 0x891b;
 const SIOCSIFADDR: c_ulong = 0x8916;
 const SIOCSIFBRDADDR: c_ulong = 0x891a;
 const SIOCSIFNETMASK: c_ulong = 0x891c;
@@ -95,10 +99,21 @@ impl Drop for Sock {
 
 /// `ifconfig <name> up`: read the flags, add IFF_UP, write them back.
 pub fn link_up(name: &str) -> io::Result<()> {
+    set_up(name, true)
+}
+
+/// `ifconfig <name> down`.
+#[cfg(target_arch = "aarch64")]
+pub fn link_down(name: &str) -> io::Result<()> {
+    set_up(name, false)
+}
+
+fn set_up(name: &str, up: bool) -> io::Result<()> {
     let s = Sock::new()?;
     let mut r = IfReq::new(name);
     s.ioctl(SIOCGIFFLAGS, &mut r)?;
-    r.set_flags(r.flags() | IFF_UP);
+    let f = r.flags();
+    r.set_flags(if up { f | IFF_UP } else { f & !IFF_UP });
     s.ioctl(SIOCSIFFLAGS, &mut r)
 }
 
@@ -119,6 +134,18 @@ pub fn set_addr(name: &str, addr: Ipv4Addr, bcast: Option<Ipv4Addr>, mask: Optio
         s.ioctl(SIOCSIFNETMASK, &mut r)?;
     }
     Ok(())
+}
+
+/// An interface's address and netmask.
+#[cfg(target_arch = "aarch64")]
+pub fn get_addr(name: &str) -> io::Result<(Ipv4Addr, Ipv4Addr)> {
+    let s = Sock::new()?;
+    let get = |req| -> io::Result<Ipv4Addr> {
+        let mut r = IfReq::new(name);
+        s.ioctl(req, &mut r)?;
+        Ok(Ipv4Addr::new(r.data[4], r.data[5], r.data[6], r.data[7]))
+    };
+    Ok((get(SIOCGIFADDR)?, get(SIOCGIFNETMASK)?))
 }
 
 /// struct rtentry from <net/route.h> (x86_64), as BusyBox route uses it.

@@ -98,7 +98,7 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
   file `config/devices/<any name>`: `model`, `host`, `address` (IP for
   deploy and test), and `ssh_key` (ed25519 seed, hex; also NetBird SSH),
   `netbird` (WireGuard key, base64), `update_token` (update server
-  login, hex), `tailscale_state` (below). Only the
+  login, hex), `tailscale_state` (below), `wifi_*` (opi-zero3). Only the
   first three are written by hand:
   `scripts/device-keys.sh` makes missing keys and adds them at the end.
   Keys already there are kept, so a device keeps its peers. Unknown or
@@ -146,9 +146,16 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
   certificates) is added to the system bundle between `# begin/end
   private-ca-certificates.crt` lines (replaced on every build) and to
   Alpine's.
+- NetBird SSH: `netbird status` shows `SSH Server: Disabled` until someone
+  connects with SSH from the NetBird dashboard. That adds a temporary access
+  rule, and the device then starts its SSH server. "Enabled" in the dashboard
+  only means the device allows it. So `Disabled` is not a fault. Dropbear
+  (port 22) is separate and always on.
 
 # Updates
 
+- Always install later images through raptor: `scripts/publish.sh <host name>`
+  (not `scripts/deploy.sh`). Only the first install is different.
 - Server: raptor (Rust, hawkBit-compatible) on the home lab, set up in the
   homeLab-server repo (`raptor/`). Its web page and admin API are reached
   only from the local network (`update_admin_url`); the device API only over
@@ -173,18 +180,27 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 
 # Orange Pi Zero 3 (model `opi-zero3`)
 
-Print server for one Epson L130 on USB: CUPS, Avahi, NetBird, Tailscale, SSH,
-updates. Runs and prints on the real Pi. Printer use, colors and sizes:
-`epson-l130/README.md`.
+Print server for one Epson L130 on USB: our print program, Avahi, NetBird, Tailscale, SSH,
+updates. Runs on the real Pi. Printer use and findings: `epson-l130/README.md`;
+lights, problems and open points: `docs/opi-zero3.md`.
+- `epson-l130/` is a git submodule (github.com/siammridha/epson-l130-printer-app):
+  the print program `l130-app` (Rust, links libgutenprint). It does IPP, the
+  queue, the printer commands, USB and the web page (port 80: nozzle check, head
+  cleaning). Change it there, push, then commit the new submodule version here.
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
-  apps), Wi-Fi (`wifi_*` in `config/network`; WPA2). The LAN port is
+  apps), Wi-Fi (WPA2). Its name and password are not in the
+  image, only on `/data`. Without Wi-Fi it makes the
+  network `EPSON-L130-Setup` with a page to choose one (`wyse-init/src/wifi.rs`,
+  `portal.rs`; how to use it: `docs/opi-zero3.md`). The LAN port is
   temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
   to take out to remove it.
 - Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`
-  (CUPS, Avahi and printer settings), `external/patches-opi-zero3/` (kernel),
+  (Avahi settings), `external/patches-opi-zero3/` (kernel),
   `external/package/uwe5622` (Wi-Fi) and `gutenprint-l130` (only the L130's
   files). `buildroot-x86.config` and `buildroot-opi-zero3.config` have each
   board's own Buildroot settings.
+- BusyBox commands only for the Pi: `busybox-opi-zero3.fragment` (the Makefile
+  adds `busybox-<model>.fragment` when it is there).
 - `post-build-opi-zero3.sh` runs at the end of `post-build.sh`. It keeps only
   the listed programs and data, and deletes libraries no program asks for. A
   new program must be added to its list.
@@ -193,18 +209,17 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
   updates work as on the Wyse. Each root also has `/boot/board.dtb`. After
   changing the U-Boot fragment: `make MODEL=opi-zero3 DEVICE=...
   uboot-dirclean`.
-- wyse-init runs `wifi`, `dhcp`, `light` (green light: blinks until Wi-Fi is
-  connected, then on), `cupsd` and `avahi` as services; cupsd and
-  Avahi are in the cgroup `apps`. Print jobs are in `/data/cups`.
+- wyse-init runs `wifi` (also DHCP), `light` (red blinks: no Wi-Fi; both
+  blink: setup network; green: connected), `printer` (l130-app) and `avahi` as services; l130-app and
+  Avahi are in the cgroup `apps`. Print jobs are in `/data/printer`.
 - The printer is announced by a fixed file
-  (`external/board/wyse/printer/printer.service`), not by cupsd. When
-  the formats or the PPD change, change it too.
-- Prints PDF, URF (iPhone), PWG (Android), PNG, JPEG and text; no
-  PostScript. No admin web page. The L130 has no borderless printing.
-- `epson-l130/`: the settings file for the Mac (`L130.ppd`, not in the
-  image), a script that adds the printer to a Mac, and a test page.
+  (`external/board/wyse/printer/printer.service`), not by l130-app. When
+  the formats change, change it too. Its UUID is made from the host name
+  (`/etc/wyse/printer.uuid`); when it changes, Macs must add the printer again.
+- Takes URF (Mac, iPhone) and PWG raster (Android). The L130 has no
+  borderless printing.
 - Install: write `disk.img.gz` to the SD card (`config/README`);
-  `scripts/install.sh` refuses this model. Later: `scripts/deploy.sh`.
+  `scripts/install.sh` refuses this model. Later: through raptor (Updates).
 - The build host is arm64 too: the image's programs run in a `sudo chroot`
   of the unpacked root. For a VM, use `qemu-system-aarch64 -M virt,acpi=off`
   with a virtio test kernel, QEMU's own device tree as `board.dtb`, and
@@ -213,10 +228,11 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
 # Build
 
 - Fill in `config/` (`config/README`). The private SSH key is not in the
-  repo: it is in the Mac's SSH agent, which VS Code forwards to the
-  container; deploy and test use the agent (no `-i`).
+  repo: it is in the Mac's SSH agent; deploy and test use the agent (no `-i`).
+- The dev container runs in VS Code, which passes the Mac's SSH agent to it.
+  `ssh-add -l` must list the key.
 - `./build.sh [host name ...] [prod] [old]` (no name: every device file;
-  `old`: a prod build even when parts have newer releases),
+  `old`: build even when parts have newer releases),
   or `make MODEL=3040 DEVICE=config/devices/<name>`. Images go to
   `/home/vscode/wyse-build/images/<host name>/`. Each model has its own
   build folder: the Makefile adds `board/wyse/linux-<model>.fragment` to the
@@ -233,10 +249,11 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
   does not notice kernel fragment changes: run `make MODEL=... linux-reconfigure`.
   It doesn't rebuild GRUB when its module list (`BR2_TARGET_GRUB2_BUILTIN_MODULES_EFI`)
   changes: run `make MODEL=... grub2-dirclean`.
-- A production build stops when Buildroot, Linux, linux-firmware, NetBird,
-  Tailscale, Go or Rust has a newer release (`scripts/check-updates.sh`); a
-  development build only warns. Update with `scripts/set-version.sh`, test
-  on the 3040, then build prod.
+- Every build (development and production) stops when Buildroot, Linux,
+  linux-firmware, NetBird, Tailscale, Go or Rust has a newer release, or
+  can't be checked (`scripts/check-updates.sh`).
+  `old` skips the stop. Update with `scripts/set-version.sh`, test
+  a development build (on the 3040), then build prod.
 - Output is in `/home/vscode/wyse-build/output-<model>`, downloads in
   `/home/vscode/wyse-build/dl` (a container volume), not the workspace: the
   Mac file sharing corrupted a download once.
@@ -260,7 +277,8 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
 - Wyse 3040 at `address` in `config/devices/wyse-3040`. SSH:
   `ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@<ip>`.
   No scp on the device; copy with `ssh ... 'cat > file' < file`.
-- Deploy: `scripts/deploy.sh <host name>` (keeps `/data`). It sends the root
+- `scripts/deploy.sh <host name>` (keeps `/data`): only when raptor can't be
+  used. It sends the root
   to `wyse-init install-slot`, which writes the unused root, like an
   update. It can't change GRUB (p1) or the partition layout.
   `scripts/install.sh` can (erases `/data`).

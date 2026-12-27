@@ -27,12 +27,18 @@ mod guard;
 mod http;
 mod json;
 mod net;
+#[cfg(target_arch = "aarch64")]
+mod portal;
+#[cfg(target_arch = "aarch64")]
+mod settings;
 mod preinit;
 mod prio;
 mod service;
 mod sha256;
 mod sys;
 mod update;
+#[cfg(target_arch = "aarch64")]
+mod wifi;
 
 use std::process::exit;
 

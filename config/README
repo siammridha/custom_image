@@ -27,9 +27,13 @@ A device file: "name = value" lines, # starts a comment line.
                               Machines page, then copy
                               /var/lib/tailscale/tailscaled.state to
                               tailscale/<name> and write <name> here
+  wifi_country = US           only for opi-zero3: Wi-Fi country, two capital
+                              letters. The Wi-Fi itself is chosen with a phone
+                              (docs/opi-zero3.md) and is never in the image
 
 The build adds the device's keys at the end (ssh_key, netbird,
-update_token: its login to the update server;
+update_token: its login to the update server; opi-zero3 also
+wifi_setup_password: its Wi-Fi setup network;
 see scripts/device-keys.sh). Keep a copy of the files: without these keys a
 device gets new VPN identities.
 
@@ -38,12 +42,13 @@ Your private SSH key stays out of this folder. Keep it on your computer
   ssh-keygen -t ed25519 -C wyse -f ~/.ssh/wyse_ed25519)
 and load it into the SSH agent on the Mac:
   ssh-add --apple-use-keychain ~/.ssh/wyse_ed25519
-VS Code passes the agent to the container; deploy and test use it.
+VS Code passes the agent to the dev container (deploy and test use it):
+  ssh-add -l        # must list the key
 
 Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
 
-  1. Fill in wifi_name, wifi_password and wifi_country in network. For now
-     the LAN port works too (temporary, until the Pi is tested).
+  1. Fill in wifi_country in its device file. For now the LAN port works too
+     (temporary, until the Pi is tested).
   2. Build it: ./build.sh <host>
   3. Copy the image to a folder the Mac sees (backups/ is git-ignored):
        cp /home/vscode/wyse-build/images/<host>/disk.img.gz backups/
@@ -52,5 +57,7 @@ Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
        diskutil unmountDisk /dev/diskN
        gunzip -c backups/disk.img.gz | sudo dd of=/dev/rdiskN bs=4m
   5. Put the card in the Pi, connect the printer by USB, turn both on.
-  6. Write the Pi's IP in its device file (address). Later versions go on
-     with scripts/deploy.sh <host>.
+  6. Set up its Wi-Fi with a phone (docs/opi-zero3.md). The setup network's
+     password is wifi_setup_password in its device file.
+  7. Write the Pi's IP in its device file (address). Later versions go on
+     through raptor: scripts/publish.sh <host>.

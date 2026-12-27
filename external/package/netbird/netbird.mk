@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-NETBIRD_VERSION = 0.84.1
+NETBIRD_VERSION = 0.86.0
 NETBIRD_SITE = $(call github,netbirdio,netbird,v$(NETBIRD_VERSION))
 NETBIRD_LICENSE = BSD-3-Clause
 NETBIRD_LICENSE_FILES = LICENSE

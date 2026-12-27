@@ -90,19 +90,43 @@ index 7bdde1a8c1..561ef7c0b4 100644
  	GOROOT_FINAL=$(HOST_GO_ROOT) \
  	GOROOT="$(@D)" \
  	GOBIN="$(@D)/bin" \
+diff --git a/package/go/go.hash b/package/go/go.hash
+index 57cb5fe2f0..208c6f3a43 100644
+--- a/package/go/go.hash
++++ b/package/go/go.hash
+@@ -1,5 +1,5 @@
+ # sha256 checksum from https://go.dev/dl/
+-sha256  73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099  go1.27.4.src.tar.gz
++sha256  72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779  go1.27.5.src.tar.gz
+ sha256  6ecb45737d2315acb0dbbc97ea8e13e7c19d4c796abe8d68907c40bce6f50bf7  go1.27.4.linux-386.tar.gz
+ sha256  7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840  go1.27.4.linux-amd64.tar.gz
+ sha256  3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92  go1.27.4.linux-arm64.tar.gz
+diff --git a/package/go/go.mk b/package/go/go.mk
+index b7e61f9ebf..e91ef2ee80 100644
+--- a/package/go/go.mk
++++ b/package/go/go.mk
+@@ -4,7 +4,7 @@
+ #
+ ################################################################################
+ 
+-GO_VERSION = 1.27.4
++GO_VERSION = 1.27.5
+ 
+ HOST_GO_GOPATH = $(HOST_DIR)/share/go-path
+ HOST_GO_HOST_CACHE = $(HOST_DIR)/share/host-go-cache
 diff --git a/package/linux-firmware/linux-firmware.hash b/package/linux-firmware/linux-firmware.hash
-index 52397aaf09..dec1697024 100644
+index 52397aaf09..7641bfefdd 100644
 --- a/package/linux-firmware/linux-firmware.hash
 +++ b/package/linux-firmware/linux-firmware.hash
 @@ -1,5 +1,5 @@
  # From https://mirrors.edge.kernel.org/pub/linux/kernel/firmware/sha256sums.asc
 -sha256  a10d1ab5baf2c74ba92e8c7cf313e691696c26bddfa6df00db795e48d70cd4ca  linux-firmware-20261019.tar.xz
-+sha256  2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54  linux-firmware-20261124.tar.xz
++sha256  c87e3991a53c78308c1eaa96d2ccf546980593eb09831fdba0a100acde37500c  linux-firmware-20261224.tar.xz
  
  # Hash for license files
  sha256  8116433f4004fc0c24d72b3d9e497808b724aa0e5e1cd63fc1bf66b715b1e2e9  LICENSES/LICENCE.Abilis
 diff --git a/package/linux-firmware/linux-firmware.mk b/package/linux-firmware/linux-firmware.mk
-index 86c6402cb1..25666cdcb8 100644
+index 86c6402cb1..d2b69fb9ae 100644
 --- a/package/linux-firmware/linux-firmware.mk
 +++ b/package/linux-firmware/linux-firmware.mk
 @@ -4,7 +4,7 @@
@@ -110,7 +134,7 @@ index 86c6402cb1..25666cdcb8 100644
  ################################################################################
  
 -LINUX_FIRMWARE_VERSION = 20261019
-+LINUX_FIRMWARE_VERSION = 20261124
++LINUX_FIRMWARE_VERSION = 20261224
  LINUX_FIRMWARE_SOURCE = linux-firmware-$(LINUX_FIRMWARE_VERSION).tar.xz
  LINUX_FIRMWARE_SITE = $(BR2_KERNEL_MIRROR)/linux/kernel/firmware
  LINUX_FIRMWARE_INSTALL_IMAGES = YES
@@ -244,17 +268,17 @@ index 4542e0210e..0000000000
 -[Install]
 -WantedBy=multi-user.target
 diff --git a/package/tailscale/tailscale.hash b/package/tailscale/tailscale.hash
-index c75034a872..d045111f8c 100644
+index c75034a872..58a259edfd 100644
 --- a/package/tailscale/tailscale.hash
 +++ b/package/tailscale/tailscale.hash
 @@ -1,3 +1,3 @@
 -# Locally computed
 -sha256  6d57857ff91c06ab9b7af465e023c27e27a1caef55e731e7a9f79f144b4bd3cf  tailscale-1.104.2-go2.tar.gz
 +# Locally computed (go-vendored tarball)
-+sha256  69f4acebf00f904562d990caecd8f1c5d7909f248697d34ebd97b511861a4f95  tailscale-1.106.4-go2.tar.gz
++sha256  433c43db63f8c8a92c9407af7f3cd122c01e22f96074b3379fc4a5ff542fbe84  tailscale-1.106.7-go2.tar.gz
  sha256  a7ca6186a7963a0a60740f6047760eecd7a0234e8c38bd7e1e0bbcb324bda45b  LICENSE
 diff --git a/package/tailscale/tailscale.mk b/package/tailscale/tailscale.mk
-index b07b3f9631..388be7d73e 100644
+index b07b3f9631..51571bf15a 100644
 --- a/package/tailscale/tailscale.mk
 +++ b/package/tailscale/tailscale.mk
 @@ -4,14 +4,18 @@
@@ -262,7 +286,7 @@ index b07b3f9631..388be7d73e 100644
  ################################################################################
  
 -TAILSCALE_VERSION = 1.104.2
-+TAILSCALE_VERSION = 1.106.4
++TAILSCALE_VERSION = 1.106.7
  TAILSCALE_SITE = $(call github,tailscale,tailscale,v$(TAILSCALE_VERSION))
  TAILSCALE_LICENSE = BSD-3-Clause
  TAILSCALE_LICENSE_FILES = LICENSE

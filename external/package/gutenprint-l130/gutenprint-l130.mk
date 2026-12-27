@@ -9,7 +9,8 @@ GUTENPRINT_L130_SITE = https://downloads.sourceforge.net/project/gimp-print/gute
 GUTENPRINT_L130_SOURCE = gutenprint-$(GUTENPRINT_L130_VERSION).tar.xz
 GUTENPRINT_L130_LICENSE = GPL-2.0+
 GUTENPRINT_L130_LICENSE_FILES = COPYING
-GUTENPRINT_L130_DEPENDENCIES = cups host-pkgconf
+GUTENPRINT_L130_DEPENDENCIES = host-pkgconf
+GUTENPRINT_L130_INSTALL_STAGING = YES
 
 # xmli18n-tmp.h is made by running a program just built for the device, and
 # is only used for translations: leave it empty.
@@ -18,8 +19,6 @@ define GUTENPRINT_L130_NO_XMLI18N
 endef
 GUTENPRINT_L130_POST_PATCH_HOOKS += GUTENPRINT_L130_NO_XMLI18N
 
-GUTENPRINT_L130_CONF_ENV = \
-	ac_cv_path_CUPS_CONFIG=$(STAGING_DIR)/usr/bin/cups-config
 GUTENPRINT_L130_CONF_OPTS = \
 	--disable-libgutenprintui2 \
 	--disable-samples \
@@ -29,14 +28,12 @@ GUTENPRINT_L130_CONF_OPTS = \
 	--disable-test \
 	--disable-testpattern \
 	--disable-nls \
-	--with-cups=/usr \
-	--disable-cups-ppds
+	--without-cups
 
 # Keep only the L130: the Epson driver and color modules, the L130's line in the
 # printer list, and the files its model (80) refers to (each file names the
 # others it needs), and the black ink its code opens by name. The dither matrices
 # are picked by resolution: all three.
-# Its PPD is board/wyse/printer/l130.ppd.
 define GUTENPRINT_L130_ONLY_L130
 	cd $(TARGET_DIR)/usr && \
 	find lib/gutenprint/5.3/modules -type f ! -name 'print-escp2.so' \
@@ -54,8 +51,7 @@ define GUTENPRINT_L130_ONLY_L130
 		case " $$(echo $$keep) " in *" $$f "*) ;; *) rm -f "$$f" ;; esac; \
 	done && \
 	find . -type d -empty -delete
-	rm -rf $(TARGET_DIR)/usr/share/gutenprint/doc $(TARGET_DIR)/usr/bin/cups-calibrate \
-		$(TARGET_DIR)/usr/sbin/cups-genppd*
+	rm -rf $(TARGET_DIR)/usr/share/gutenprint/doc
 endef
 GUTENPRINT_L130_POST_INSTALL_TARGET_HOOKS += GUTENPRINT_L130_ONLY_L130
 
