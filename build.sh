@@ -84,8 +84,9 @@ echo "$LIST" | while read -r MODEL H F; do
 	rm -f "$I/efi-part.vfat"
 	cp "$O/images/rootfs.squashfs" "$O/target/etc/wyse/version" "$I/"
 	# Whole disk for scripts/install.sh, packed: about 360 MB, mostly empty.
-	rm -f "$I/disk.img"
-	gzip -c "$O/images/disk.img" > "$I/disk.img.gz"
+	# Not for the Pi: its SD card is written from images/disk.img (config/README).
+	rm -f "$I/disk.img" "$I/disk.img.gz"
+	[ "$MODEL" = opi-zero3 ] || gzip -c "$O/images/disk.img" > "$I/disk.img.gz"
 	echo "  $H: $I"
 done
 echo "Done in $(( ($(date +%s) - start) / 60 )) min."

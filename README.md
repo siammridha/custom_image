@@ -31,7 +31,7 @@ changed, and every further device of the same model takes minutes. The full
 log is in `build.log`.
 
 The images are in `/home/vscode/wyse-build/images/<host name>/` (`efi-part.vfat` and `rootfs.squashfs` for deploy,
-`disk.img.gz` for install: the whole disk, packed).
+`disk.img.gz` for install: the whole disk, packed; not for the Orange Pi).
 Images of different models differ in their kernel drivers. The drivers a
 model uses are in the image (`external/board/wyse/modules-<model>`) and
 load at boot; only the firmware files on `firmware-<model>` are kept.

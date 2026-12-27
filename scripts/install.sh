@@ -33,7 +33,7 @@ WANT=${2:-}
 case $WANT in ''|/dev/[a-z]*[a-z0-9]) ;; *) echo "bad disk name: $WANT" >&2; exit 1 ;; esac
 DF=$(device_file "$H")
 MODEL=$(get "$DF" model)
-[ "$MODEL" != opi-zero3 ] || { echo "Orange Pi: write disk.img.gz to its SD card on your computer (config/README)." >&2; exit 1; }
+[ "$MODEL" != opi-zero3 ] || { echo "Orange Pi: write disk.img to its SD card on your computer (config/README)." >&2; exit 1; }
 IP=$(get "$DF" address)
 [ -n "$IP" ] || { echo "$DF: no address (the device's IP)" >&2; exit 1; }
 IMG=/home/vscode/wyse-build/images/$H/disk.img.gz

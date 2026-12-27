@@ -218,7 +218,7 @@ lights, problems and open points: `docs/opi-zero3.md`.
   (`/etc/wyse/printer.uuid`); when it changes, Macs must add the printer again.
 - Takes URF (Mac, iPhone) and PWG raster (Android). The L130 has no
   borderless printing.
-- Install: write `disk.img.gz` to the SD card (`config/README`);
+- Install: write `output-opi-zero3/images/disk.img` to the SD card (`config/README`);
   `scripts/install.sh` refuses this model. Later: through raptor (Updates).
 - The build host is arm64 too: the image's programs run in a `sudo chroot`
   of the unpacked root. For a VM, use `qemu-system-aarch64 -M virt,acpi=off`
