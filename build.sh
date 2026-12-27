@@ -89,4 +89,4 @@ echo "$LIST" | while read -r MODEL H F; do
 	echo "  $H: $I"
 done
 echo "Done in $(( ($(date +%s) - start) / 60 )) min."
-echo "  Install on a running device:  scripts/deploy.sh <host name>"
+echo "  Install on a running device:  scripts/publish.sh <host name>"

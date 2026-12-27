@@ -30,7 +30,10 @@ GOALS := $(or $(MAKECMDGOALS),all)
 PATCH := $(CURDIR)/patches/buildroot-wyse.patch
 # The model's config: wyse_defconfig plus the CPU and board settings
 # (buildroot-<model>.config, else buildroot-x86.config), the kernel fragment, the
-# model name passed to post-build.sh, and BusyBox's development fragment.
+# model name passed to post-build.sh, and BusyBox's fragments (development,
+# and busybox-<model>.fragment).
+empty :=
+space := $(empty) $(empty)
 DEFCONFIG := $(OUT)/wyse-$(MODEL)_defconfig
 BOARDCONF := $(or $(wildcard $(EXT)/board/wyse/buildroot-$(MODEL).config),$(EXT)/board/wyse/buildroot-x86.config)
 # Development builds copy busybox-dev.fragment here; production builds (PROD=1) leave
@@ -45,7 +48,7 @@ model_defconfig = mkdir -p $(OUT) && \
 	{ cat $(EXT)/configs/wyse_defconfig $(BOARDCONF); \
 	  echo 'BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$$(BR2_EXTERNAL_WYSE_PATH)/board/wyse/linux.fragment $$(BR2_EXTERNAL_WYSE_PATH)/board/wyse/linux-$(MODEL).fragment"'; \
 	  echo 'BR2_ROOTFS_POST_SCRIPT_ARGS="$(MODEL)"'; \
-	  echo 'BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BBFRAG)"'; \
+	  echo 'BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BBFRAG)$(addprefix $(space),$(wildcard $(EXT)/board/wyse/busybox-$(MODEL).fragment))"'; \
 	  echo 'BR2_TARGET_GENERIC_ISSUE="wyse-$(MODEL)"'; } > $(DEFCONFIG) && \
 	$(BRMAKE) defconfig BR2_DEFCONFIG=$(DEFCONFIG)
 

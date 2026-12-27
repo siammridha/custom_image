@@ -7,9 +7,31 @@ How the image is built: "Orange Pi Zero 3" in `CLAUDE.md`.
 
 | Light | Meaning |
 |---|---|
-| Red, on | The Pi has power and Linux is running |
-| Green, blinking | Wi-Fi is not connected |
-| Green, on | Wi-Fi is connected |
+| Red, blinking | Wi-Fi is not connected |
+| Red and green, blinking | The Wi-Fi setup network is on (below) |
+| Green, on, flickers with data | Wi-Fi is connected |
+
+## Wi-Fi setup
+
+When the Pi has no Wi-Fi (none saved, not found, or lost), it makes its own
+network `EPSON-L130-Setup`:
+
+1. Join it with a phone. The password is `wifi_setup_password` in the Pi's
+   device file (`config/devices/<name>`, made by the build).
+2. The setup page opens by itself. If not, open `http://192.168.4.1`.
+3. Choose the Wi-Fi and type its password. The page says when it is connected;
+   the setup network then goes off.
+
+- The chosen Wi-Fi is saved in `/data/wifi.conf`. The image has no Wi-Fi name or
+  password, so a newly written SD card starts with the setup network.
+- The Pi does not go back to the old Wi-Fi by itself while the setup network is
+  on. Restart it to try again.
+- While the setup network is on, the printer's page is off, also over the LAN
+  cable: both use port 80.
+- The printer's page has "Network": what the Pi is connected to, "Change
+  Wi-Fi" (no setup network needed) and "Reset Wi-Fi" (forgets the Wi-Fi and
+  starts the setup network).
+- Only 2.4 GHz networks show in the list.
 
 ## When it does not print
 
@@ -28,6 +50,7 @@ that. The print program's messages are in `/data/log/messages` (`l130-app`).
 | Router did not show the Pi's name | The Pi did not send it | wyse-init sends the host name with DHCP (Pi only) |
 | Install over the network broke off | No VPN for 30 min, so the Pi restarted during the install (vpn-guard) | Wrote the SD card instead |
 | The lights did nothing | The kernel had no support for them | `linux-opi-zero3.fragment`, `external/patches-opi-zero3/linux/0004-*.patch`, `wyse-init run light` |
+| A second Wi-Fi interface stopped the system | The driver took a lock twice | `external/package/uwe5622/0002-*.patch` |
 | SSH hung during the first start | Not found | Did not come back so far |
 
 Changes made by hand on the running Pi are lost at a restart: only `/data` is
@@ -37,4 +60,5 @@ kept. To keep a change, build a new image and send it with
 ## Still to do
 
 - Print from an iPhone.
+- 5 GHz Wi-Fi: the driver finds no 5 GHz networks.
 - Print with Wi-Fi only (LAN cable out). Then take LAN support out.

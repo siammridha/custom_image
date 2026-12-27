@@ -1,0 +1,4 @@
+# BusyBox commands only for the Orange Pi, for its Wi-Fi setup network
+# (wyse-init wifi.rs): addresses and names for the phones that join it.
+CONFIG_UDHCPD=y
+CONFIG_DNSD=y

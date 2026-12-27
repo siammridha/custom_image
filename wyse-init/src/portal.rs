@@ -646,7 +646,7 @@ fn ask_reset() -> String {
 fn join_setup() -> String {
     format!(
         "<h1>Now join {SETUP_SSID}</h1><p>The printer has forgotten its Wi-Fi. It turns on its own network now.</p>\
-         <div class=card><div class=row><b>1</b><span class=name>Join <b>{SETUP_SSID}</b> with your phone<small>Scan the printer's QR code, or type the password under it</small></span></div>\
+         <div class=card><div class=row><b>1</b><span class=name>Join <b>{SETUP_SSID}</b> with your phone<small>The password is in the printer's device file</small></span></div>\
          <div class=row><b>2</b><span class=name>Choose the new Wi-Fi<small>The page opens by itself</small></span></div></div>"
     )
 }

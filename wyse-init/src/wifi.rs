@@ -3,9 +3,9 @@
 //! Wi-Fi network (ap0) with a page (portal.rs) to choose another one, as
 //! balena's wifi-connect does. wlan0 keeps working next to it: the page stays
 //! open while the device tries the chosen network, and says if it worked.
-//!   - known networks: the one chosen on the page (/data/wifi.conf), then the
-//!     image's (/etc/wpa_supplicant.conf, from its device file). In setup they
-//!     are not tried; a restart of the device does that.
+//!   - the known network is the one chosen on a page (/data/wifi.conf). The image
+//!     has none, only the country (/etc/wpa_supplicant.conf). In setup it is not
+//!     tried; a restart of the device does that.
 //!   - setup also starts when the Wi-Fi is lost, and after "Reset Wi-Fi"
 //!   - the printer's web page has a "Network" page (portal.rs), which comes
 //!     from here through a socket. Its "Change Wi-Fi" needs no setup network:
@@ -47,9 +47,6 @@ pub const SOCKET: &str = "/run/network-page";
 const IMAGE_CONF: &str = "/etc/wpa_supplicant.conf";
 const SAVED_CONF: &str = "/data/wifi.conf";
 const KEY: &str = "/etc/wyse/wifi-setup.key";
-/// In SAVED_CONF after "Reset Wi-Fi": the image's network is not used either,
-/// until someone chooses a new one.
-const FORGOTTEN: &str = "# Reset Wi-Fi\n";
 const CONF: &str = "/run/wifi.conf";
 const AP_CONF: &str = "/run/wifi-ap.conf";
 const CTRL: &str = "/run/wpa";
@@ -87,18 +84,16 @@ pub fn main() -> ! {
     }
 }
 
+/// The country and the chosen network.
 fn known_conf() -> String {
-    if fs::read_to_string(SAVED_CONF).is_ok_and(|c| c == FORGOTTEN) {
-        return country();
-    }
-    [IMAGE_CONF, SAVED_CONF].iter().map(|f| fs::read_to_string(f).unwrap_or_default()).collect()
+    country() + &fs::read_to_string(SAVED_CONF).unwrap_or_default()
 }
 
 fn known() -> bool {
     known_conf().contains("network={")
 }
 
-/// Keep the Wi-Fi running. Returns when the known networks don't work, or
+/// Keep the Wi-Fi running. Returns when the known network doesn't work, or
 /// after "Reset Wi-Fi".
 fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str, web_off: &mut bool) {
     let mut attempt = Attempt::new();
@@ -110,7 +105,7 @@ fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str, web_off: &mut bool) {
         let failed = attempt.failed();
         if page.take_forget() {
             sys::log("\"Reset Wi-Fi\" pressed on the printer's page");
-            match save(FORGOTTEN) {
+            match forget() {
                 Ok(()) => {
                     sys::sleep(1); // the browser gets its answer first
                     return;
@@ -140,7 +135,7 @@ fn stay_connected(wlan: &mut Wlan, page: &Page, key: &str, web_off: &mut bool) {
                 *web_off = false;
             }
         } else if let Some(e) = failed.filter(|_| !key.is_empty()) {
-            sys::log(&format!("known networks: {e}"));
+            sys::log(&format!("known network: {e}"));
             return;
         }
     }
@@ -256,7 +251,7 @@ fn try_network(wlan: &mut Wlan, choice: &Choice, go_back: bool) -> Result<(), &'
 }
 
 /// Connect to the chosen network only. If it fails: back to the known
-/// networks, or (in setup, where the setup network stays on) to none.
+/// one, or (in setup, where the setup network stays on) to none.
 fn join(wlan: &mut Wlan, choice: &Choice, go_back: bool) -> Result<(), &'static str> {
     // Before it connects, so that no event is missed.
     let mut attempt = Attempt::new();
@@ -368,10 +363,9 @@ fn index() -> String {
 
 // The configuration (wpa_supplicant.conf)
 
-/// The country line of the image's file.
+/// The image's file: the country.
 fn country() -> String {
-    let conf = fs::read_to_string(IMAGE_CONF).unwrap_or_default();
-    conf.lines().filter(|l| l.starts_with("country=")).map(|l| format!("{l}\n")).collect()
+    fs::read_to_string(IMAGE_CONF).unwrap_or_default()
 }
 
 /// The name in hex: it can have any character. portal.rs checks the password.
@@ -387,10 +381,10 @@ fn fields(c: &Choice) -> Vec<(&'static str, String)> {
     f
 }
 
-/// For the file: before the image's network.
+/// For the file.
 fn network(c: &Choice) -> String {
     let lines: String = fields(c).iter().map(|(name, value)| format!("\t{name}={value}\n")).collect();
-    format!("network={{\n{lines}\tpriority=1\n}}\n")
+    format!("network={{\n{lines}}}\n")
 }
 
 /// The device's own network: WPA2, channel 6.
@@ -414,6 +408,11 @@ fn save(conf: &str) -> io::Result<()> {
     let new = format!("{SAVED_CONF}.new");
     write_private(&new, conf)?;
     fs::rename(&new, SAVED_CONF)?;
+    fs::File::open("/data")?.sync_all()
+}
+
+fn forget() -> io::Result<()> {
+    fs::remove_file(SAVED_CONF)?;
     fs::File::open("/data")?.sync_all()
 }
 
@@ -826,7 +825,7 @@ mod tests {
         let c = Choice { ssid: b"A\"b".to_vec(), password: "pass word".into() };
         assert_eq!(
             network(&c),
-            "network={\n\tssid=412262\n\tscan_ssid=1\n\tkey_mgmt=WPA-PSK\n\tpsk=\"pass word\"\n\tpriority=1\n}\n"
+            "network={\n\tssid=412262\n\tscan_ssid=1\n\tkey_mgmt=WPA-PSK\n\tpsk=\"pass word\"\n}\n"
         );
         assert!(network(&Choice { password: String::new(), ..c }).contains("key_mgmt=NONE"));
     }

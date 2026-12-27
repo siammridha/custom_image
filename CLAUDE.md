@@ -98,7 +98,7 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
   file `config/devices/<any name>`: `model`, `host`, `address` (IP for
   deploy and test), and `ssh_key` (ed25519 seed, hex; also NetBird SSH),
   `netbird` (WireGuard key, base64), `update_token` (update server
-  login, hex), `tailscale_state` (below). Only the
+  login, hex), `tailscale_state` (below), `wifi_*` (opi-zero3). Only the
   first three are written by hand:
   `scripts/device-keys.sh` makes missing keys and adds them at the end.
   Keys already there are kept, so a device keeps its peers. Unknown or
@@ -154,6 +154,8 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
 
 # Updates
 
+- Always install later images through raptor: `scripts/publish.sh <host name>`
+  (not `scripts/deploy.sh`). Only the first install is different.
 - Server: raptor (Rust, hawkBit-compatible) on the home lab, set up in the
   homeLab-server repo (`raptor/`). Its web page and admin API are reached
   only from the local network (`update_admin_url`); the device API only over
@@ -186,7 +188,10 @@ lights, problems and open points: `docs/opi-zero3.md`.
   queue, the printer commands, USB and the web page (port 80: nozzle check, head
   cleaning). Change it there, push, then commit the new submodule version here.
 - Different from the Wyse: arm64, no Alpine subsystem (no `alpine`, no
-  apps), Wi-Fi (`wifi_*` in its device file; WPA2). The LAN port is
+  apps), Wi-Fi (WPA2). Its name and password are not in the
+  image, only on `/data`. Without Wi-Fi it makes the
+  network `EPSON-L130-Setup` with a page to choose one (`wyse-init/src/wifi.rs`,
+  `portal.rs`; how to use it: `docs/opi-zero3.md`). The LAN port is
   temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
   to take out to remove it.
 - Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`
@@ -194,6 +199,8 @@ lights, problems and open points: `docs/opi-zero3.md`.
   `external/package/uwe5622` (Wi-Fi) and `gutenprint-l130` (only the L130's
   files). `buildroot-x86.config` and `buildroot-opi-zero3.config` have each
   board's own Buildroot settings.
+- BusyBox commands only for the Pi: `busybox-opi-zero3.fragment` (the Makefile
+  adds `busybox-<model>.fragment` when it is there).
 - `post-build-opi-zero3.sh` runs at the end of `post-build.sh`. It keeps only
   the listed programs and data, and deletes libraries no program asks for. A
   new program must be added to its list.
@@ -202,8 +209,8 @@ lights, problems and open points: `docs/opi-zero3.md`.
   updates work as on the Wyse. Each root also has `/boot/board.dtb`. After
   changing the U-Boot fragment: `make MODEL=opi-zero3 DEVICE=...
   uboot-dirclean`.
-- wyse-init runs `wifi`, `dhcp`, `light` (green light: blinks until Wi-Fi is
-  connected, then on), `printer` (l130-app) and `avahi` as services; l130-app and
+- wyse-init runs `wifi` (also DHCP), `light` (red blinks: no Wi-Fi; both
+  blink: setup network; green: connected), `printer` (l130-app) and `avahi` as services; l130-app and
   Avahi are in the cgroup `apps`. Print jobs are in `/data/printer`.
 - The printer is announced by a fixed file
   (`external/board/wyse/printer/printer.service`), not by l130-app. When
@@ -212,7 +219,7 @@ lights, problems and open points: `docs/opi-zero3.md`.
 - Takes URF (Mac, iPhone) and PWG raster (Android). The L130 has no
   borderless printing.
 - Install: write `disk.img.gz` to the SD card (`config/README`);
-  `scripts/install.sh` refuses this model. Later: `scripts/deploy.sh`.
+  `scripts/install.sh` refuses this model. Later: through raptor (Updates).
 - The build host is arm64 too: the image's programs run in a `sudo chroot`
   of the unpacked root. For a VM, use `qemu-system-aarch64 -M virt,acpi=off`
   with a virtio test kernel, QEMU's own device tree as `board.dtb`, and
@@ -222,15 +229,8 @@ lights, problems and open points: `docs/opi-zero3.md`.
 
 - Fill in `config/` (`config/README`). The private SSH key is not in the
   repo: it is in the Mac's SSH agent; deploy and test use the agent (no `-i`).
-- The dev container runs in Lookout, not VS Code (tasks:
-  `.devcontainer/tasks.toml`). Lookout does not pass the SSH agent to the
-  container; socat does.
-  On the Mac (the user runs it):
-  `socat TCP-LISTEN:2224,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$SSH_AUTH_SOCK" &`
-  In the container:
-  `setsid socat UNIX-LISTEN:$HOME/.ssh/mac-agent.sock,unlink-early,fork,mode=600 TCP:host.docker.internal:2224 &`
-  then `export SSH_AUTH_SOCK=$HOME/.ssh/mac-agent.sock` in each shell that
-  uses SSH. `ssh-add -l` must list the key.
+- The dev container runs in VS Code, which passes the Mac's SSH agent to it.
+  `ssh-add -l` must list the key.
 - `./build.sh [host name ...] [prod] [old]` (no name: every device file;
   `old`: build even when parts have newer releases),
   or `make MODEL=3040 DEVICE=config/devices/<name>`. Images go to
@@ -277,7 +277,8 @@ lights, problems and open points: `docs/opi-zero3.md`.
 - Wyse 3040 at `address` in `config/devices/wyse-3040`. SSH:
   `ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@<ip>`.
   No scp on the device; copy with `ssh ... 'cat > file' < file`.
-- Deploy: `scripts/deploy.sh <host name>` (keeps `/data`). It sends the root
+- `scripts/deploy.sh <host name>` (keeps `/data`): only when raptor can't be
+  used. It sends the root
   to `wyse-init install-slot`, which writes the unused root, like an
   update. It can't change GRUB (p1) or the partition layout.
   `scripts/install.sh` can (erases `/data`).

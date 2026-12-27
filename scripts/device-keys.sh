@@ -13,8 +13,10 @@
 #                                 (by hand), as config/tailscale/<name>: the
 #                                 device keeps its Tailscale login. Empty: no
 #                                 login yet
-#   wifi_name, wifi_password      Wi-Fi (WPA2), only for opi-zero3
-#   wifi_country = US             two capital letters
+#   wifi_country = US             Wi-Fi country, two capital letters; only for
+#                                 opi-zero3 (as the next one)
+#   wifi_setup_password           password of the Wi-Fi network it makes for the
+#                                 setup page (wyse-init/src/wifi.rs)
 #
 #   scripts/device-keys.sh <file>            check it, add missing keys
 #   scripts/device-keys.sh <file> <target>   also write the keys into the
@@ -43,7 +45,7 @@ die() { echo "$F: $*" >&2; exit 1; }
 
 NAMES="model host address ssh_key netbird update_token tailscale_state"
 # Only the Orange Pi has Wi-Fi.
-[ "$(get "$F" model)" != opi-zero3 ] || NAMES="$NAMES wifi_name wifi_password wifi_country"
+[ "$(get "$F" model)" != opi-zero3 ] || NAMES="$NAMES wifi_country wifi_setup_password"
 BAD=$(grep -vE '^[ \t]*(#|$)' "$F" | tr -d '\r' |
 	grep -vE "^[ \t]*($(echo $NAMES | tr ' ' '|'))[ \t]*=" || true)
 [ -z "$BAD" ] || die "unknown line: $(echo "$BAD" | head -n 1) (names: $NAMES)"
@@ -84,6 +86,15 @@ NBHEX=$(printf %s "$NB" | base64 -d 2>/dev/null | xxd -p -c 64) || true
 hex32 "$NBHEX" || die "netbird must be 32 bytes in base64"
 if [ -z "$UT" ]; then UT=$(rand); add update_token "$UT"; fi
 hex32 "$UT" || die "update_token must be 64 hex characters"
+# Letters and digits that are easy to tell apart: it is typed on a phone.
+if [ "$MODEL" = opi-zero3 ]; then
+	WS=$(get "$F" wifi_setup_password)
+	if [ -z "$WS" ]; then
+		WS=$(head -c 2048 /dev/urandom | LC_ALL=C tr -dc a-hjkmnp-z2-9 | head -c 12)
+		add wifi_setup_password "$WS"
+	fi
+	echo "$WS" | grep -qE "^[A-Za-z0-9]{8,63}\$" || die "wifi_setup_password must be 8 to 63 letters and digits"
+fi
 # Only a check that it is a tailscaled.state (FileStore JSON with a machine key).
 if [ -n "$TSS" ]; then
 	TSS=$(dirname "$F")/../tailscale/$TSS

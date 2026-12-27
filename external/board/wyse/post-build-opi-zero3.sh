@@ -2,13 +2,12 @@
 # Wi-Fi, the printer, and only the files these use. $T, $B, $DF, $H and get
 # come from post-build.sh.
 
-# Startup: no Alpine apps; Wi-Fi, its address, the print server and Avahi instead.
+# Startup: no Alpine apps; Wi-Fi, the print server and Avahi instead.
 sed -i -e '/^# The Alpine subsystem/,/run apps$/d' -e '/stop-apps$/d' "$T/etc/inittab"
 cat >> "$T/etc/inittab" <<'INITTAB'
 
 # Wi-Fi and printing.
 ::respawn:/sbin/wyse-init run wifi
-::respawn:/sbin/wyse-init run dhcp
 ::respawn:/sbin/wyse-init run light
 ::respawn:/sbin/wyse-init run printer
 ::respawn:/sbin/wyse-init run avahi
@@ -26,27 +25,14 @@ if [ -s "$BASE_DIR/busybox-build.fragment" ]; then
 	sed -i 's/ oops=panic softlockup_panic=1//' "$T/boot/grub.cfg"
 fi
 
-# Wi-Fi: name, password and country from the device file, readable only
-# by root. The name is written in hex: it can have any character.
-SSID=$(get "$DF" wifi_name); PSK=$(get "$DF" wifi_password); CC=$(get "$DF" wifi_country)
-if [ -n "$SSID" ]; then
-	[ ${#PSK} -ge 8 ] && [ ${#PSK} -le 63 ] || { echo "$DF: wifi_password must have 8 to 63 characters"; exit 1; }
-	echo "$CC" | grep -qE '^[A-Z][A-Z]$' || { echo "$DF: wifi_country must be two capital letters, like US"; exit 1; }
-else
-	echo "Warning: no wifi_name in $DF: the device will not connect to anything"
-fi
-rm -f "$T/etc/wpa_supplicant.conf"
-(umask 077; {
-	[ -z "$SSID" ] || cat <<-WPA
-	country=$CC
-	network={
-		ssid=$(printf %s "$SSID" | od -An -v -tx1 | tr -d ' \n')
-		scan_ssid=1
-		key_mgmt=WPA-PSK
-		psk="$PSK"
-	}
-	WPA
-} > "$T/etc/wpa_supplicant.conf")
+# Wi-Fi: only the country. The network is chosen on the setup page and saved on
+# /data (wyse-init wifi.rs).
+CC=$(get "$DF" wifi_country)
+echo "$CC" | grep -qE '^[A-Z][A-Z]$' || { echo "$DF: wifi_country must be two capital letters, like US"; exit 1; }
+echo "country=$CC" > "$T/etc/wpa_supplicant.conf"
+chmod 644 "$T/etc/wpa_supplicant.conf"
+# The password of its setup network (wyse-init wifi.rs).
+(umask 077; get "$DF" wifi_setup_password > "$T/etc/wyse/wifi-setup.key")
 # Driver option as in Armbian: with power saving on, the Wi-Fi drops out.
 mkdir -p "$T/etc/modprobe.d"
 echo 'options sprdwl_ng disable_powersave=1' > "$T/etc/modprobe.d/wifi.conf"

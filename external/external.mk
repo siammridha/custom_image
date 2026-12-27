@@ -93,3 +93,8 @@ TAILSCALE_TAGS += \
 
 # Dropbear: no login records. musl's utmp/wtmp functions do nothing.
 DROPBEAR_CONF_OPTS += --disable-utmp --disable-pututline --disable-pututxline
+
+# wpa_supplicant: Buildroot's access point option also turns on Wi-Fi Direct
+# (P2P), which nothing uses.
+WPA_SUPPLICANT_CONFIG_ENABLE := $(filter-out CONFIG_P2P,$(WPA_SUPPLICANT_CONFIG_ENABLE))
+WPA_SUPPLICANT_CONFIG_DISABLE += CONFIG_P2P

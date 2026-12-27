@@ -1,0 +1,72 @@
+Wi-Fi: a second interface (ap0, the Wi-Fi setup network) next to wlan0
+
+cfg80211 adds and removes an interface with the wiphy lock held, and
+register_netdevice() takes that lock again: the system stopped there. Use
+the cfg80211 functions, which expect the lock, and take it where the driver
+adds and removes interfaces by itself. Also give an access point next to
+wlan0 its own MAC address.
+
+--- a/uwe5622/unisocwifi/main.c
++++ b/uwe5622/unisocwifi/main.c
+@@ -1127,7 +1127,9 @@
+ 		ether_addr_copy(priv->default_mac, addr);
+ 		break;
+ 	case NL80211_IFTYPE_AP:
+-		if (default_mac_valid) {
++		/* Next to wlan0 it needs an address of its own. */
++		if (default_mac_valid ||
++		    ether_addr_equal(addr, priv->default_mac)) {
+ 			addr[0] ^= 0x10;
+ 			addr[0] |= 0x2;
+ 		} else
+@@ -1478,7 +1480,7 @@
+ #endif
+ 
+ 	/* register new Ethernet interface */
+-	ret = register_netdevice(ndev);
++	ret = cfg80211_register_netdevice(ndev);
+ 	if (ret) {
+ 		wl_ndev_log(L_ERR, ndev, "failed to regitster netdev(%d)!\n", ret);
+ 		goto err;
+@@ -1500,7 +1502,7 @@
+ 	if (vif->priv->fw_capa & SPRDWL_CAPA_MC_FILTER)
+ 		kfree(vif->mc_filter);
+ 	sprdwl_deinit_vif(vif);
+-	unregister_netdevice(vif->ndev);
++	cfg80211_unregister_netdevice(vif->ndev);
+ }
+ 
+ struct wireless_dev *sprdwl_add_iface(struct sprdwl_priv *priv,
+@@ -1560,7 +1562,12 @@
+ 		list_del(&vif->vif_node);
+ 		spin_unlock_bh(&priv->list_lock);
+ 		rtnl_lock();
++		/* Going down takes the wiphy lock itself. */
++		if (vif->ndev)
++			dev_close(vif->ndev);
++		wiphy_lock(priv->wiphy);
+ 		sprdwl_del_iface(priv, vif);
++		wiphy_unlock(priv->wiphy);
+ 		rtnl_unlock();
+ 		goto next_intf;
+ 	}
+@@ -1610,7 +1617,9 @@
+ 	if (is_valid_ether_addr(priv->mac_addr))
+ 		efuse_mac_addr = priv->mac_addr;
+ 	rtnl_lock();
++	wiphy_lock(wiphy);
+ 	wdev = sprdwl_add_iface(priv, "wlan%d", NL80211_IFTYPE_STATION, NULL);
++	wiphy_unlock(wiphy);
+ 	rtnl_unlock();
+ 	if (IS_ERR(wdev)) {
+ 		wiphy_unregister(wiphy);
+@@ -1620,7 +1629,9 @@
+ 
+ #ifdef CONFIG_P2P_INTF
+ 	rtnl_lock();
++	wiphy_lock(wiphy);
+ 	wdev = sprdwl_add_iface(priv, "p2p%d", NL80211_IFTYPE_P2P_DEVICE, NULL);
++	wiphy_unlock(wiphy);
+ 	rtnl_unlock();
+ 	if (IS_ERR(wdev)) {
+ 		wiphy_unregister(wiphy);
