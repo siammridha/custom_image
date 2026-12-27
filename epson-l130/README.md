@@ -194,6 +194,22 @@ With borderless off, the shift was gone or at most about 1 mm. The paper
 also goes in a little crooked, so sheets can differ by about 1 mm. No position
 correction is used now: borderless is off and the offset is 0.
 
+On December 26, 2026 we tested the printer without the driver. We made our own
+test pages of black lines and sent them straight to its USB port, without CUPS
+and Gutenprint. Only the setup commands (borderless on) were copied from a
+Gutenprint job:
+
+| Test | Result on paper |
+|---|---|
+| Lines from the left edge, through CUPS (raw) | White space on the left. The line at the very top of the paper was missing |
+| Same file, straight to USB | Exactly the same, so CUPS is not the cause |
+| `FP` (start point past the paper's edge) 0 instead of -80 | Exactly the same: the printer ignores `FP` |
+| Start positions 0, -30, -60 and -90 | All four lines start at the same place: the printer does not go left of 0 |
+
+So the limit is in the printer, not in Gutenprint or CUPS, and our own driver
+could not add borderless. Not tested: a wider paper size in the setup commands
+(`ESC ( S`), and the right and bottom edges.
+
 Paper goes against the right side of the feeder, with the left guide touching
 it.
 
