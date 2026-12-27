@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -276 1230 1230">
+<defs>
+<linearGradient id="lid" gradientUnits="userSpaceOnUse" x1="560" y1="98" x2="545" y2="216"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".35" stop-color="#242424"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+<linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="1036" y2="0"><stop offset="0" stop-color="#616161"/><stop offset=".1" stop-color="#424242"/><stop offset=".7" stop-color="#4c4c4c"/><stop offset=".85" stop-color="#777777"/><stop offset="1" stop-color="#2e2e2e"/></linearGradient>
+<linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#343434"/><stop offset="1" stop-color="#212121"/></linearGradient>
+<linearGradient id="left" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f1f1f"/><stop offset=".4" stop-color="#424242"/><stop offset="1" stop-color="#242424"/></linearGradient>
+<linearGradient id="right" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#262626"/><stop offset=".5" stop-color="#464646"/><stop offset=".72" stop-color="#252525"/><stop offset="1" stop-color="#151515"/></linearGradient>
+<linearGradient id="tank" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#232323"/><stop offset=".3" stop-color="#101010"/><stop offset=".85" stop-color="#131313"/><stop offset=".95" stop-color="#4b4b4b"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient>
+<linearGradient id="top" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#434343"/><stop offset="1" stop-color="#292929"/></linearGradient>
+</defs>
+<!-- the back, with the paper slot -->
+<path d="M1030 160q60 4 72 32l-20 40h-60z" fill="#1b1b1b"/>
+<path d="M304 82q20-46 62-46l630 74q36 6 40 40v60L306 130z" fill="#373737"/>
+<path d="M342 66q8-18 28-18l494 54-14 22z" fill="#101010"/>
+<path d="M362 48l54 6-6 16-58-6z" fill="#2e2e2e"/><path d="M424 56l28 4-6 20-34-6z" fill="#777777"/>
+<path d="M610 74l98 11-4 10-90-10z" fill="#292929"/><circle cx="904" cy="112" r="6" fill="#777777"/>
+<!-- the body -->
+<path d="M192 184l582 72h180l8 262q-60 4-110-4L650 484 192 400z" fill="#191919"/>
+<path d="M110 170q0-22 40-38l92-52q24-12 66-6l690 82q38 6 38 26-10 34-52 56-60 34-206 22L194 190z" fill="url(#rim)"/>
+<path d="M250 80q24-10 58-6l690 82q30 6 34 22-20-6-60-10L300 96z" fill="#3e3e3e"/>
+<path d="M144 144q0-8 18-16l72-30q18-6 46-2l590 72q90 10 98 26 2 14-26 34-26 18-72 14L190 168q-46-6-46-24z" fill="#0e0e0e"/>
+<path d="M164 142q2-6 14-10l64-26q16-6 40-2l582 72q78 10 82 20 0 10-22 24-20 12-62 8L200 156q-34-4-36-14z" fill="url(#lid)"/>
+<path d="M164 144q8 10 36 13l662 71q30 4 48-4-14 18-60 14L204 168q-36-6-40-24z" fill="#9c9c9c"/>
+<path d="M262 104l-52 52-16 32M868 172l-68 60-26 24" stroke="#0e0e0e" stroke-width="4" fill="none"/>
+<path d="M110 163q30 14 84 21v222q-46 0-72-14z" fill="url(#left)"/>
+<path d="M194 190l582 72v82L194 264z" fill="url(#front)"/>
+<path d="M194 264l582 80v74L206 332q-12-2-12-14z" fill="#2b2b2b"/>
+<path d="M194 190l582 72" stroke="#707070" stroke-width="5"/>
+<path d="M194 264l582 80M113 243l81 19" stroke="#0e0e0e" stroke-width="5"/>
+<path d="M113 249l40 9" stroke="#8a8a8a" stroke-width="4"/>
+<path d="M422 296l108 14q-2 14-14 14l-80-11q-12-2-14-17z" fill="#101010" stroke="#4c4c4c" stroke-width="3"/>
+<path d="M192 330l584 88v54L650 480 192 408z" fill="#0c0c0c"/>
+<path d="M668 462l40-10 6 34-44-4z" fill="#616161"/>
+<path d="M776 262q116 10 188-18l72-62v90l-72 34v212q-56 4-112-4l-150-26q74-4 74-46z" fill="url(#right)"/>
+<path d="M776 344q116 14 188-6" stroke="#0e0e0e" stroke-width="6" fill="none"/>
+<path d="M776 350q116 14 160-1" stroke="#696969" stroke-width="3" fill="none"/>
+<path d="M776 262v170" stroke="#0e0e0e" stroke-width="3"/>
+<path d="M936 308l26 4v48l-24-4z" fill="#101010" stroke="#434343" stroke-width="3"/>
+<text transform="matrix(1 .128 0 1 416 268)" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="40" textLength="124" lengthAdjust="spacingAndGlyphs" fill="#bebebe">EPSON</text>
+<circle cx="274" cy="82" r="8" fill="#68944c"/><circle cx="302" cy="84" r="4" fill="#8a8a8a"/><circle cx="318" cy="86" r="4" fill="#8a8a8a"/>
+<!-- the ink tanks -->
+<path d="M1100 312l44-6v60h-44z" fill="#171717"/>
+<path d="M962 302q0-8 6-14l78-88q8-8 20-7l146 14q14 2 8 12l-84 104z" fill="url(#top)"/>
+<path d="M962 300l164 24q10 2 10 12l-10 232q0 10-12 8l-146-24q-10-2-10-10z" fill="url(#tank)"/>
+<path d="M964 300l162 24" stroke="#616161" stroke-width="4"/>
+<path d="M1136 324l84-112-6 228q0 8-6 14l-82 118z" fill="#171717"/>
+<path d="M1144 330l68-91-6 202-70 97z" fill="#9a9a9a"/>
+<path d="M1143 368l14-19-6 169-15 20z" fill="#212121"/>
+<path d="M1161 344l14-19-6 168-15 21z" fill="#177092"/>
+<path d="M1179 320l14-19-6 168-15 20z" fill="#911559"/>
+<path d="M1197 296l13-18-5 164-15 20z" fill="#a5901c"/>
+<text transform="matrix(1 .153 0 1 990 354)" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="30" textLength="92" lengthAdjust="spacingAndGlyphs" fill="#bebebe">EPSON</text>
+<path d="M988 369l94 14" stroke="#939393" stroke-width="6"/>
+<!-- the printed page -->
+<path d="M284 348l436 62-240 222L24 534z" fill="#dbdbdb" stroke="#a3a3a3" stroke-width="4"/>
+<path d="M330 368l350 52" stroke="#606060" stroke-width="13"/>
+<path d="M258 390l196 30-34 32-206-32z" fill="#3983a8"/><path d="M236 405l54-6 40 22 62-12 46 24-18 19-206-32z" fill="#477839"/>
+<path d="M494 428l160 24M478 444l160 24M462 460l160 24" stroke="#9f9f9f" stroke-width="7"/>
+<path d="M190 440l220 35M170 456l220 35" stroke="#9f9f9f" stroke-width="7"/>
+<path d="M130 490l210 36M96 514l230 42" stroke="#a22968" stroke-width="17"/>
+<path d="M412 494l170 27-88 78-172-32z" fill="#bb8845"/><path d="M372 548l70-26 40 26 50-14-38 65-150-27z" fill="#7c3755"/>
+</svg>

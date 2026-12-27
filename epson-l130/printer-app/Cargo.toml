@@ -1,0 +1,14 @@
+[package]
+name = "l130-app"
+version = "0.1.0"
+edition = "2021"
+description = "Print server for one Epson L130: IPP, Gutenprint and USB in one program"
+
+# No dependencies: only std, the C library and libgutenprint.
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

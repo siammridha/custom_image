@@ -48,10 +48,9 @@ echo "$LIST" | awk '{print $2}' | sort | uniq -d | grep . >&2 &&
 # Old versions: the build stops, development and production alike ("old"
 # skips the stop). These are the parts whose versions we set ourselves; the
 # other Buildroot parts change with Buildroot. Fix with
-# scripts/set-version.sh. CUPS counts only when a print server is built.
+# scripts/set-version.sh.
 echo "Checking for newer versions..."
 PARTS="Buildroot|Linux|linux-firmware|NetBird|Tailscale|Go|Rust"
-if echo "$LIST" | grep -q "^opi-zero3 "; then PARTS="$PARTS|CUPS"; fi
 OLD=$(scripts/check-updates.sh 2>/dev/null | awk 'NF == 0 { exit } 1' |
 	grep -E "^($PARTS) " |
 	grep -E 'UPDATE|can.t check' || true)

@@ -9,30 +9,30 @@ endobj
 <</Type/Page/Parent 2 0 R/MediaBox[0 0 595.276 841.890]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>
 endobj
 4 0 obj
-<</Length 14687>>stream
-0.10 0.45 1 RG
+<</Length 14791>>stream
+0.251 0.251 0.251 RG
 20 w 0 0 595.276 841.890 re S   
 0 g 0 G
-0.709 w 170.079 839.055 m 192.756 839.055 l S
-0.709 w 170.079 2.835 m 192.756 2.835 l S
-0.709 w 2.835 297.638 m 2.835 320.315 l S
-0.709 w 592.441 297.638 m 592.441 320.315 l S
+1 G 0.709 w 170.079 839.055 m 192.756 839.055 l S 0 G
+1 G 0.709 w 170.079 2.835 m 192.756 2.835 l S 0 G
+1 G 0.709 w 2.835 297.638 m 2.835 320.315 l S 0 G
+1 G 0.709 w 592.441 297.638 m 592.441 320.315 l S 0 G
 BT /F1 9 Tf 179.167 799.370 Td (1) Tj ET
 BT /F1 9 Tf 179.167 35.433 Td (1) Tj ET
 BT /F1 9 Tf 36.850 306.142 Td (1) Tj ET
 BT /F1 9 Tf 547.087 306.142 Td (1) Tj ET
-0.709 w 198.425 836.220 m 221.102 836.220 l S
-0.709 w 198.425 5.669 m 221.102 5.669 l S
-0.709 w 5.669 325.984 m 5.669 348.661 l S
-0.709 w 589.606 325.984 m 589.606 348.661 l S
+1 G 0.709 w 198.425 836.220 m 221.102 836.220 l S 0 G
+1 G 0.709 w 198.425 5.669 m 221.102 5.669 l S 0 G
+1 G 0.709 w 5.669 325.984 m 5.669 348.661 l S 0 G
+1 G 0.709 w 589.606 325.984 m 589.606 348.661 l S 0 G
 BT /F1 9 Tf 207.514 799.370 Td (2) Tj ET
 BT /F1 9 Tf 207.514 35.433 Td (2) Tj ET
 BT /F1 9 Tf 36.850 334.488 Td (2) Tj ET
 BT /F1 9 Tf 547.087 334.488 Td (2) Tj ET
-0.709 w 226.772 833.386 m 249.449 833.386 l S
-0.709 w 226.772 8.504 m 249.449 8.504 l S
-0.709 w 8.504 354.331 m 8.504 377.008 l S
-0.709 w 586.772 354.331 m 586.772 377.008 l S
+1 G 0.709 w 226.772 833.386 m 249.449 833.386 l S 0 G
+1 G 0.709 w 226.772 8.504 m 249.449 8.504 l S 0 G
+1 G 0.709 w 8.504 354.331 m 8.504 377.008 l S 0 G
+1 G 0.709 w 586.772 354.331 m 586.772 377.008 l S 0 G
 BT /F1 9 Tf 235.860 799.370 Td (3) Tj ET
 BT /F1 9 Tf 235.860 35.433 Td (3) Tj ET
 BT /F1 9 Tf 36.850 362.835 Td (3) Tj ET
@@ -335,7 +335,7 @@ BT /F1 10 Tf 226.772 297.638 Td (Print on A4, Scale 100%.) Tj ET
 BT /F1 10 Tf 226.772 277.795 Td (1. Measure the box and both lines.) Tj ET
 BT /F1 10 Tf 226.772 257.953 Td (2. On each side, find the smallest number) Tj ET
 BT /F1 10 Tf 226.772 238.110 Td (    whose line you can see.) Tj ET
-BT /F1 10 Tf 226.772 218.268 Td (3. Is the blue color up to the edge?) Tj ET
+BT /F1 10 Tf 226.772 218.268 Td (3. Is the border gray, up to the edge?) Tj ET
 BT /F1 10 Tf 226.772 198.425 Td (    Any smears?) Tj ET
 endstream
 endobj
@@ -349,8 +349,9 @@ xref
 0000000094 00000 n 
 0000000145 00000 n 
 0000000265 00000 n 
-0000015002 00000 n 
-trailer<</Size 6/Root 1 0 R>>
+0000015106 00000 n 
+trailer
+<</Size 6/Root 1 0 R>>
 startxref
-15065
+15169
 %%EOF

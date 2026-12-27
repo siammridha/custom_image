@@ -1,9 +1,10 @@
 <?xml version="1.0" standalone='no'?>
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
-<!-- What cupsd itself would announce (CUPS scheduler/dirsvc.c). _universal
-     is for iPhones and iPads (AirPrint). -->
+<!-- The printer, for Macs, phones and Windows. _universal is for iPhones and
+     iPads (AirPrint). The values are the same as the ones the print server
+     gives (epson-l130/printer-app/src/printer.rs). -->
 <service-group>
-  <name replace-wildcards="yes">EPSON L130 Series @ %h</name>
+  <name>EPSON L130 Series</name>
   <service>
     <type>_ipp._tcp</type>
     <subtype>_print._sub._ipp._tcp</subtype>
@@ -11,12 +12,13 @@
     <port>631</port>
     <txt-record>txtvers=1</txt-record>
     <txt-record>qtotal=1</txt-record>
-    <txt-record>rp=printers/EPSON_L130_Series</txt-record>
-    <txt-record>ty=Epson L130 - CUPS+Gutenprint v5.3.5</txt-record>
-    <txt-record>note=Local Printer</txt-record>
+    <txt-record>rp=ipp/print</txt-record>
+    <txt-record>ty=EPSON L130 Series</txt-record>
+    <txt-record>note=</txt-record>
     <txt-record>priority=0</txt-record>
     <txt-record>product=(Epson L130)</txt-record>
-    <txt-record>pdl=application/octet-stream,application/pdf,image/jpeg,image/png,image/pwg-raster,image/urf</txt-record>
+    <txt-record>pdl=application/octet-stream,image/pwg-raster,image/urf</txt-record>
+    <txt-record>adminurl=http://@HOST@.local:80/</txt-record>
     <txt-record>UUID=@UUID@</txt-record>
     <txt-record>URF=V1.4,CP1,W8,PQ3-4-5,OFU0,SRGB24,RS361,FN3</txt-record>
     <txt-record>mopria-certified=1.3</txt-record>

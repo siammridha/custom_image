@@ -170,7 +170,7 @@ BRV=$(sed -n 's/^VERSION_ID=//p' "$T/etc/os-release")
 	echo "  ${N}Only the $P/data$N partition is mutable.$R"
 	echo
 	if [ -n "$PI" ]; then
-		echo "  ${K}Printer   ${S}lpstat -t$R"
+		echo "  ${K}Printer   ${S}http://$H.local$R"
 	else
 		echo "  ${K}Software  ${S}alpine apk add <package>$R"
 		echo "  ${K}Apps      ${S}alpine rc-status$R"
@@ -327,7 +327,7 @@ rm -rf "$T/linuxrc" "$T/opt" "$T/etc/issue" "$T/lib64" "$T/usr/lib64" \
 # Libraries no program loads (checked with readelf: NEEDED), the .so links
 # that are only for compiling (lib/libc.so is musl itself, so it stays),
 # and e2fsprogs' build scripts.
-# The Orange Pi's PDF filters are C++ and load libstdc++ and libgcc_s.
+# The Orange Pi's print server loads libgcc_s.
 [ -n "$PI" ] || rm -f "$T"/lib/libstdc++.so* "$T"/usr/lib/libstdc++.so* "$T"/lib/libgcc_s.so*
 rm -f "$T"/lib/libatomic.so* "$T"/lib/libmount.so* "$T"/usr/lib/libmount.so* \
 	"$T"/usr/lib/libss.so*

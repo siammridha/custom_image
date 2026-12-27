@@ -2,7 +2,7 @@
 //! (respawn). When it exits, init starts it again.
 //!   - never killed when RAM runs out (oom_score_adj -1000)
 //!   - in the vpn cgroup: top priority over the apps (prio.rs)
-//! Not so for the apps, and the print server on the Orange Pi (cupsd,
+//! Not so for the apps, and the print server on the Orange Pi (printer,
 //! avahi): they are in the apps cgroup.
 #[cfg(target_arch = "x86_64")]
 use crate::alpine;
@@ -17,7 +17,7 @@ pub fn main(name: &str) {
 
     // Slow down restarts if a service keeps exiting at once.
     sys::sleep(2);
-    if !matches!(name, "apps" | "cupsd" | "avahi") {
+    if !matches!(name, "apps" | "printer" | "avahi") {
         sys::put("/proc/self/oom_score_adj", "-1000");
         prio::join_vpn();
     }
@@ -95,12 +95,13 @@ pub fn main(name: &str) {
             let host = config::dhcp_host();
             start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-x", &host, "-i", WLAN]);
         }
-        "cupsd" => {
-            // The jobs are on /data (cups-files.conf), not in RAM. cupsd does
-            // not start without its tmp folder.
-            let _ = fs::create_dir_all("/data/cups/tmp");
+        "printer" => {
+            // The print server (epson-l130/printer-app). The jobs are on /data,
+            // not in RAM. The number is made by post-build-opi-zero3.sh and is
+            // also in Avahi's file.
             prio::as_app();
-            start(0, "cupsd", &["-f"]);
+            let uuid = sys::read_trim("/etc/wyse/printer.uuid");
+            start(0, "l130-app", &["serve", "631", "/data/printer", "EPSON L130 Series", &uuid, "web=80"]);
         }
         "avahi" => {
             // Announces the printer (/etc/avahi/services). It changes to the
