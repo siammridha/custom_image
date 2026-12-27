@@ -21,8 +21,8 @@ fetches it). Open the folder in its dev container (`.devcontainer/`), then:
     ./build.sh prod             # production images (put these on devices at sites)
 
 `config/README` explains each file. Your private SSH key stays on your
-computer, in its SSH agent (`ssh-add`); VS Code passes the agent into the
-container, and deploy uses it.
+computer, in its SSH agent (`ssh-add`). The dev container runs in Lookout; socat passes the
+agent into it (commands in `config/README`), and deploy uses it.
 
 The first build of a model takes about an hour; later builds only redo what
 changed, and every further device of the same model takes minutes. The full
@@ -53,6 +53,14 @@ new VPN identities.
 - Running device: `scripts/deploy.sh <host name>`. Keeps `/data`.
   Refuses if the device's BIOS model name is not the device file's model.
 
+## SSH
+
+- Dropbear, the normal SSH server, is always on: `ssh root@<device IP>`.
+- NetBird has its own SSH server, for SSH from the NetBird dashboard. It
+  starts when you connect from the dashboard. Until then `netbird status`
+  shows `SSH Server: Disabled`, also when the dashboard says SSH is enabled.
+  This is normal: the dashboard only shows that the device allows it.
+
 ## Updates
 
 The main system (Linux, NetBird, Tailscale, ...) only changes with a new
@@ -63,7 +71,11 @@ version:
 
 To change a part's version (with its checksum):
 
-    scripts/set-version.sh <linux|netbird|tailscale|go|linux-firmware|buildroot> <version>
+    scripts/set-version.sh <linux|netbird|tailscale|go|linux-firmware|cups|buildroot> <version>
+
+Every build stops when Buildroot, Linux, linux-firmware, NetBird, Tailscale, Go,
+Rust or (print server) CUPS has a newer release. To build anyway:
+`./build.sh <host name> old`.
 
 Parts marked "Buildroot" change when Buildroot is updated. Parts marked
 "next build" (the Alpine archive, sof-firmware, OpenRC) update by themselves

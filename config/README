@@ -38,7 +38,14 @@ Your private SSH key stays out of this folder. Keep it on your computer
   ssh-keygen -t ed25519 -C wyse -f ~/.ssh/wyse_ed25519)
 and load it into the SSH agent on the Mac:
   ssh-add --apple-use-keychain ~/.ssh/wyse_ed25519
-VS Code passes the agent to the container; deploy and test use it.
+The dev container runs in Lookout. socat passes the agent to it; deploy and
+test use it. On the Mac:
+  socat TCP-LISTEN:2224,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$SSH_AUTH_SOCK" &
+In the container:
+  mkdir -p -m 700 ~/.ssh
+  socat UNIX-LISTEN:$HOME/.ssh/mac-agent.sock,unlink-early,fork,mode=600 TCP:host.docker.internal:2224 &
+  export SSH_AUTH_SOCK=$HOME/.ssh/mac-agent.sock
+  ssh-add -l        # must list the key
 
 Orange Pi Zero 3 (print server for the Epson L130, model opi-zero3):
 

@@ -79,7 +79,7 @@ User's rules for the image:
 - `scripts/check-updates.sh` shows which parts of the image have a newer
   release and their release notes. `scripts/set-version.sh <part> <version>`
   changes the version and checksum of linux, netbird, tailscale, go,
-  linux-firmware or buildroot.
+  linux-firmware, cups or buildroot.
 
 # Disk and boot
 
@@ -146,6 +146,11 @@ Partitions: p1 EFI (8M at 1M: GRUB and `grubenv`), p2 root a and p3 root b
   certificates) is added to the system bundle between `# begin/end
   private-ca-certificates.crt` lines (replaced on every build) and to
   Alpine's.
+- NetBird SSH: `netbird status` shows `SSH Server: Disabled` until someone
+  connects with SSH from the NetBird dashboard. That adds a temporary access
+  rule, and the device then starts its SSH server. "Enabled" in the dashboard
+  only means the device allows it. So `Disabled` is not a fault. Dropbear
+  (port 22) is separate and always on.
 
 # Updates
 
@@ -213,10 +218,18 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
 # Build
 
 - Fill in `config/` (`config/README`). The private SSH key is not in the
-  repo: it is in the Mac's SSH agent, which VS Code forwards to the
-  container; deploy and test use the agent (no `-i`).
+  repo: it is in the Mac's SSH agent; deploy and test use the agent (no `-i`).
+- The dev container runs in Lookout, not VS Code (tasks:
+  `.devcontainer/tasks.toml`). Lookout does not pass the SSH agent to the
+  container; socat does.
+  On the Mac (the user runs it):
+  `socat TCP-LISTEN:2224,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$SSH_AUTH_SOCK" &`
+  In the container:
+  `setsid socat UNIX-LISTEN:$HOME/.ssh/mac-agent.sock,unlink-early,fork,mode=600 TCP:host.docker.internal:2224 &`
+  then `export SSH_AUTH_SOCK=$HOME/.ssh/mac-agent.sock` in each shell that
+  uses SSH. `ssh-add -l` must list the key.
 - `./build.sh [host name ...] [prod] [old]` (no name: every device file;
-  `old`: a prod build even when parts have newer releases),
+  `old`: build even when parts have newer releases),
   or `make MODEL=3040 DEVICE=config/devices/<name>`. Images go to
   `/home/vscode/wyse-build/images/<host name>/`. Each model has its own
   build folder: the Makefile adds `board/wyse/linux-<model>.fragment` to the
@@ -233,10 +246,11 @@ updates. Runs and prints on the real Pi. Printer use, colors and sizes:
   does not notice kernel fragment changes: run `make MODEL=... linux-reconfigure`.
   It doesn't rebuild GRUB when its module list (`BR2_TARGET_GRUB2_BUILTIN_MODULES_EFI`)
   changes: run `make MODEL=... grub2-dirclean`.
-- A production build stops when Buildroot, Linux, linux-firmware, NetBird,
-  Tailscale, Go or Rust has a newer release (`scripts/check-updates.sh`); a
-  development build only warns. Update with `scripts/set-version.sh`, test
-  on the 3040, then build prod.
+- Every build (development and production) stops when Buildroot, Linux,
+  linux-firmware, NetBird, Tailscale, Go or Rust has a newer release, or
+  can't be checked (`scripts/check-updates.sh`); a print server build also
+  for CUPS. `old` skips the stop. Update with `scripts/set-version.sh`, test
+  a development build (on the 3040; CUPS on the Pi), then build prod.
 - Output is in `/home/vscode/wyse-build/output-<model>`, downloads in
   `/home/vscode/wyse-build/dl` (a container volume), not the workspace: the
   Mac file sharing corrupted a download once.
