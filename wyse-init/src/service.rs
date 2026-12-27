@@ -6,7 +6,9 @@
 //! avahi): they are in the apps cgroup.
 #[cfg(target_arch = "x86_64")]
 use crate::alpine;
-use crate::{config, dhcp, guard, net, prio, sys, update};
+use crate::{config, dhcp, guard, prio, sys, update};
+#[cfg(target_arch = "aarch64")]
+use crate::wifi::{self, WLAN};
 use std::fs;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -78,37 +80,31 @@ pub fn main(name: &str) {
             guard::main();
         }
         "update" => update::main(),
-        // The Orange Pi (inittab lines added by post-build.sh). wlan0 is there
-        // some seconds after its driver is loaded.
-        "wifi" => {
-            wait_for(WLAN);
-            // Name and password: config/network, written by post-build.sh.
-            start(-10, "wpa_supplicant", &["-D", "nl80211", "-i", WLAN, "-c", "/etc/wpa_supplicant.conf"]);
-        }
-        "dhcp" => {
-            wait_for(WLAN);
-            if let Err(e) = net::link_up(WLAN) {
-                sys::kmsg(&format!("wyse-init: {WLAN}: {e}"));
-            }
-            // As in boot.rs, but stays in the foreground. -A 5: until Wi-Fi is
-            // connected, try again every 5 s (default 20).
-            let host = config::dhcp_host();
-            start(-10, "udhcpc", &["-f", "-S", "-A", "5", "-O", "ntpsrv", "-x", &host, "-i", WLAN]);
-        }
+        // The Orange Pi (inittab lines added by post-build.sh).
+        #[cfg(target_arch = "aarch64")]
+        "wifi" => wifi::main(),
+        #[cfg(target_arch = "aarch64")]
         "printer" => {
             // The print server (epson-l130). The jobs are on /data,
             // not in RAM. The number is made by post-build-opi-zero3.sh and is
             // also in Avahi's file.
             prio::as_app();
             let uuid = sys::read_trim("/etc/wyse/printer.uuid");
-            start(0, "l130-app", &["serve", "631", "/data/printer", "EPSON L130 Series", &uuid, "web=80"]);
+            let mut args = vec!["serve", "631", "/data/printer", "EPSON L130 Series", &uuid];
+            // During the Wi-Fi setup, port 80 is for its page (wifi.rs).
+            if !Path::new(wifi::SETUP).exists() {
+                args.push("web=80");
+            }
+            start(0, "l130-app", &args);
         }
+        #[cfg(target_arch = "aarch64")]
         "avahi" => {
             // Announces the printer (/etc/avahi/services). It changes to the
             // user avahi by itself.
             prio::as_app();
             start(0, "avahi-daemon", &[]);
         }
+        #[cfg(target_arch = "aarch64")]
         "light" => light(),
         #[cfg(target_arch = "x86_64")]
         "apps" => {
@@ -121,11 +117,10 @@ pub fn main(name: &str) {
     }
 }
 
-/// The Orange Pi's Wi-Fi interface.
-const WLAN: &str = "wlan0";
-
 /// The Orange Pi's green light: blinks until Wi-Fi is connected, then stays
-/// on. The kernel starts the blinking (0004-orangepi-zero3-light.patch).
+/// on. The device's own setup network does not count. The kernel starts the
+/// blinking (0004-orangepi-zero3-light.patch).
+#[cfg(target_arch = "aarch64")]
 fn light() -> ! {
     const LED: &str = "/sys/class/leds/green:status";
     if !Path::new(LED).exists() {
@@ -133,7 +128,8 @@ fn light() -> ! {
     }
     let mut last = None;
     loop {
-        let up = sys::read_trim(&format!("/sys/class/net/{WLAN}/operstate")) == "up";
+        let up = sys::read_trim(&format!("/sys/class/net/{WLAN}/operstate")) == "up"
+            && !Path::new(wifi::SETUP).exists();
         if last != Some(up) {
             sys::put(&format!("{LED}/trigger"), if up { "none" } else { "timer" });
             if up {
@@ -142,13 +138,6 @@ fn light() -> ! {
             last = Some(up);
         }
         sys::sleep(2);
-    }
-}
-
-/// Wait until a network interface exists.
-fn wait_for(iface: &str) {
-    while !Path::new(&format!("/sys/class/net/{iface}")).exists() {
-        sys::sleep(1);
     }
 }
 

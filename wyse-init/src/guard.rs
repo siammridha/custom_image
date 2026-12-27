@@ -3,7 +3,8 @@
 //! default.json). First pass as soon as the daemons answer, then every 30 s:
 //!   - not connected or logged out: run "up" again (also the first login)
 //!   - one down for 10 min: restart that daemon (init starts it again)
-//!   - both down for 30 min: reboot (a fresh boot clears everything else)
+//!   - both down for 30 min: reboot (a fresh boot clears everything else),
+//!     but not while someone uses the Wi-Fi setup page (wifi.rs)
 //!   - no default route: ask udhcpc to renew the lease. The kernel drops
 //!     the routes when the link goes down (cable out, switch restart) and
 //!     udhcpc only adds them again at its next renew, which can be hours.
@@ -95,6 +96,18 @@ fn has_default_route(table: &str) -> bool {
     })
 }
 
+/// Someone used the Wi-Fi setup page in the last 10 min.
+#[cfg(target_arch = "aarch64")]
+fn setup_page_in_use(now: u64) -> bool {
+    let used = sys::read_num(crate::wifi::SETUP);
+    used > 0 && now.saturating_sub(used) < 600
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+fn setup_page_in_use(_: u64) -> bool {
+    false
+}
+
 fn trim_logs() {
     if fs::metadata(NB_LOG).map(|m| m.len() > 5 * 1024 * 1024).unwrap_or(false) {
         let _ = fs::write(NB_LOG, "");
@@ -168,7 +181,7 @@ pub fn main() -> ! {
         let t = sys::uptime();
         if g.nb_ok() || g.ts_ok() {
             any_last = t;
-        } else if t - any_last >= 1800 {
+        } else if t - any_last >= 1800 && !setup_page_in_use(t) {
             sys::log("NetBird and Tailscale down for 30 min: rebooting");
             sys::clean_reboot();
         }

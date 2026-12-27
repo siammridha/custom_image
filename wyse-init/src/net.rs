@@ -95,10 +95,21 @@ impl Drop for Sock {
 
 /// `ifconfig <name> up`: read the flags, add IFF_UP, write them back.
 pub fn link_up(name: &str) -> io::Result<()> {
+    set_up(name, true)
+}
+
+/// `ifconfig <name> down`.
+#[cfg(target_arch = "aarch64")]
+pub fn link_down(name: &str) -> io::Result<()> {
+    set_up(name, false)
+}
+
+fn set_up(name: &str, up: bool) -> io::Result<()> {
     let s = Sock::new()?;
     let mut r = IfReq::new(name);
     s.ioctl(SIOCGIFFLAGS, &mut r)?;
-    r.set_flags(r.flags() | IFF_UP);
+    let f = r.flags();
+    r.set_flags(if up { f | IFF_UP } else { f & !IFF_UP });
     s.ioctl(SIOCSIFFLAGS, &mut r)
 }
 
