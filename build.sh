@@ -8,8 +8,8 @@
 #                               build (extra BusyBox commands, root shell on
 #                               the monitor). Never put a development build
 #                               on a device at a site.
-#   ... old                     production build even when parts are old
-#                               (skips the stop on newer releases).
+#   ... old                     build even when parts are old or could not be
+#                               checked (skips the stop on newer releases).
 #
 # Images go to /home/vscode/wyse-build/images/<host name>/. The full log of
 # the last build goes to build.log. The first build of a model takes about an
@@ -45,21 +45,24 @@ LIST=$(for f in $FILES; do echo "$(get "$f" model) $(get "$f" host) $f"; done | 
 echo "$LIST" | awk '{print $2}' | sort | uniq -d | grep . >&2 &&
 	{ echo "These host names are in more than one device file." >&2; exit 1; }
 
-# Old versions: a production build stops, a development build only warns.
-# These are the parts whose versions we set ourselves; the other Buildroot
-# parts change with Buildroot. Fix with scripts/set-version.sh.
+# Old versions: the build stops, development and production alike ("old"
+# skips the stop). These are the parts whose versions we set ourselves; the
+# other Buildroot parts change with Buildroot. Fix with
+# scripts/set-version.sh. CUPS counts only when a print server is built.
 echo "Checking for newer versions..."
+PARTS="Buildroot|Linux|linux-firmware|NetBird|Tailscale|Go|Rust"
+if echo "$LIST" | grep -q "^opi-zero3 "; then PARTS="$PARTS|CUPS"; fi
 OLD=$(scripts/check-updates.sh 2>/dev/null | awk 'NF == 0 { exit } 1' |
-	grep -E '^(Buildroot|Linux|linux-firmware|NetBird|Tailscale|Go|Rust) ' |
+	grep -E "^($PARTS) " |
 	grep -E 'UPDATE|can.t check' || true)
 if [ -n "$OLD" ]; then
 	echo "$OLD" >&2
-	if [ -n "$PROD" ] && [ -z "$OLD_OK" ]; then
-		echo "Production build stopped: the parts above are old (or couldn't be checked)." >&2
-		echo "Update with scripts/set-version.sh <part> <version>, test on the dev device, then build again." >&2
+	if [ -z "$OLD_OK" ]; then
+		echo "Build stopped: the parts above are old (or couldn't be checked)." >&2
+		echo "Update with scripts/set-version.sh <part> <version>, test on the dev device, then build again. To build anyway, add: old" >&2
 		exit 1
 	fi
-	echo "Warning: the parts above are old. A production build would stop." >&2
+	echo "Warning: the parts above are old (or couldn't be checked)." >&2
 fi
 
 KIND=development; [ -z "$PROD" ] || KIND=production

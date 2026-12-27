@@ -6,19 +6,20 @@
 #   scripts/set-version.sh tailscale 1.106.0
 #   scripts/set-version.sh go 1.27.5
 #   scripts/set-version.sh linux-firmware 20261120
+#   scripts/set-version.sh cups 2.4.21
 #   scripts/set-version.sh buildroot 2026.11
 #
 # scripts/check-updates.sh shows which parts have a newer release.
 # Then build, deploy to a test device and test before using the new version.
 #
-# Checksums: Go and linux-firmware from their official lists (go.dev,
-# kernel.org). NetBird and Tailscale: Buildroot packs the source together
+# Checksums: Go, linux-firmware and CUPS from their official lists (go.dev,
+# kernel.org, GitHub). NetBird and Tailscale: Buildroot packs the source together
 # with its Go modules into its own archive, so no official checksum exists;
 # this downloads it once (make <part>-source) and records its checksum.
-# Tailscale, Go and linux-firmware are set in patches/buildroot-wyse.patch.
+# Tailscale, Go, linux-firmware and CUPS are set in patches/buildroot-wyse.patch.
 set -eu
 cd "$(dirname "$0")/.."
-P=${1:?usage: $0 <linux|netbird|tailscale|go|linux-firmware|buildroot> <version>}
+P=${1:?usage: $0 <linux|netbird|tailscale|go|linux-firmware|cups|buildroot> <version>}
 V=${2:?usage: $0 $P <version>}
 V=${V#v}
 PATCH=patches/buildroot-wyse.patch
@@ -103,6 +104,22 @@ linux-firmware)
 	inbr sh -c "sed -i 's|^LINUX_FIRMWARE_VERSION = .*|LINUX_FIRMWARE_VERSION = $V|' package/linux-firmware/linux-firmware.mk &&
 		sed -i 's|^sha256  [0-9a-f]*  linux-firmware-[0-9]*\.tar\.xz\$|sha256  $h  linux-firmware-$V.tar.xz|' package/linux-firmware/linux-firmware.hash &&
 		grep -q 'linux-firmware-$V.tar.xz' package/linux-firmware/linux-firmware.hash"
+	;;
+cups)
+	F=cups-$V-source.tar.gz
+	h=$(get "https://api.github.com/repos/OpenPrinting/cups/releases/tags/v$V" |
+		jq -r --arg f "$F" '.assets[] | select(.name == $f) | .digest // empty' | sed -n 's/^sha256://p')
+	[ -n "$h" ] || { echo "no CUPS $V (with a checksum) on GitHub" >&2; exit 1; }
+	inbr sh -c "sed -i 's|^CUPS_VERSION = .*|CUPS_VERSION = $V|' package/cups/cups.mk &&
+		sed -i -e 's|^sha256  [0-9a-f]*  cups-[0-9.]*-source\.tar\.gz\$|sha256  $h  $F|' \
+			-e 's|^\(# From .*/releases/tag/v\).*|\1$V|' package/cups/cups.hash &&
+		grep -q '$F' package/cups/cups.hash"
+	# These two keep their own copy of CUPS in the build folder, and it would
+	# replace the new one in the image: have them built again.
+	if [ -d "${WYSE_OUT:-/home/vscode/wyse-build/output-opi-zero3}/build" ]; then
+		make MODEL=opi-zero3 cups-filters-dirclean gutenprint-l130-dirclean > "$TMP/log" 2>&1 ||
+			{ tail -n 20 "$TMP/log"; exit 1; }
+	fi
 	;;
 buildroot)
 	git -C buildroot fetch -q --tags

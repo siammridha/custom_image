@@ -140,6 +140,17 @@ if check Go "$Y" "$L" "patch (version line)"; then
 	done | notes Go "$Y" "$L" https://go.dev/doc/devel/release
 fi
 
+# --- CUPS (print server; only in the Orange Pi image)
+Y=$(brver package/cups/cups.mk CUPS_VERSION)
+ghapi "repos/OpenPrinting/cups/releases?per_page=50" > "$TMP/cups.json"
+L=$(jq -r '.[] | select(.prerelease | not) | .tag_name | ltrimstr("v")' "$TMP/cups.json" 2>/dev/null | top)
+if check CUPS "$Y" "$L" "patch (version line)"; then
+	jq -r '.[] | select(.prerelease | not) | .tag_name | ltrimstr("v")' "$TMP/cups.json" | sort -rV | while read -r v; do
+		newer "$Y" "$v" || continue
+		jq -r --arg t "v$v" '.[] | select(.tag_name == $t) | "--- \(.tag_name) (\(.published_at[:10]))\n\(.body)"' "$TMP/cups.json" | tr -d '\r'
+	done | notes CUPS "$Y" "$L" https://github.com/OpenPrinting/cups/releases
+fi
+
 # --- Rust (compiles wyse-init; its library is inside it)
 Y=$(rustc --version 2>/dev/null | awk '{print $2}')
 L=$(get https://static.rust-lang.org/dist/channel-rust-stable.toml | awk '/^\[pkg.rust\]/ { f = 1 } f && /^version/ { gsub(/"/, ""); print $3; exit }')
