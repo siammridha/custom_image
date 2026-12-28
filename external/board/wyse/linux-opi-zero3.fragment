@@ -105,10 +105,8 @@ CONFIG_NF_CT_NETLINK=y
 CONFIG_NF_LOG_IPV4=m
 CONFIG_SYN_COOKIES=y
 CONFIG_CGROUP_NET_PRIO=y
-# LAN port. Temporary, until the Pi is tested; to remove it, take out: these
-# lines (back to "# CONFIG_ETHERNET is not set"), 0003-orangepi-zero3-lan.patch,
-# its lines in modules-opi-zero3, eth0 in printer/avahi-daemon.conf and
-# sysctl... in root-grub-opi-zero3.cfg.
+# LAN port. Also: 0003-orangepi-zero3-lan.patch, modules-opi-zero3, eth0 in
+# printer/avahi-daemon.conf and sysctl... in root-grub-opi-zero3.cfg.
 CONFIG_ETHERNET=y
 CONFIG_STMMAC_ETH=m
 CONFIG_STMMAC_PLATFORM=m

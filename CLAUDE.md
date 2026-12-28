@@ -191,9 +191,8 @@ lights, problems and open points: `docs/opi-zero3.md`.
   apps), Wi-Fi (WPA2). Its name and password are not in the
   image, only on `/data`. Without Wi-Fi it makes the
   network `EPSON-L130-Setup` with a page to choose one (`wyse-init/src/wifi.rs`,
-  `portal.rs`; how to use it: `docs/opi-zero3.md`). The LAN port is
-  temporary, until the Pi is tested: `linux-opi-zero3.fragment` lists what
-  to take out to remove it.
+  `portal.rs`; how to use it: `docs/opi-zero3.md`). The LAN
+  port works too.
 - Files: `external/board/wyse/*-opi-zero3*`, `external/board/wyse/printer/`
   (Avahi settings), `external/patches-opi-zero3/` (kernel),
   `external/package/uwe5622` (Wi-Fi) and `gutenprint-l130` (only the L130's
