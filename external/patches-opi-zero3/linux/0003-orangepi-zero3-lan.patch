@@ -1,6 +1,5 @@
 Orange Pi Zero 3: LAN port
 
-Temporary: goes away together with the LAN port (linux-opi-zero3.fragment).
 1. From Armbian (github.com/armbian/build, commit
 1f0b11116c21ec5781cfe271091fd189d3b869ba, patch/kernel/archive/sunxi-6.18/
 patches.armbian/drv-net-stmmac-dwmac-sun8i-reset-emac-on-open.patch): reset
