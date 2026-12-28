@@ -61,4 +61,3 @@ kept. To keep a change, build a new image and send it with
 
 - Print from an iPhone.
 - 5 GHz Wi-Fi: the driver finds no 5 GHz networks.
-- Print with Wi-Fi only (LAN cable out).
